@@ -1,77 +1,87 @@
 import { useRef } from 'react'
 import DesignCard from './DesignCard.jsx'
+import { useStore } from '../context/StoreContext.jsx'
 
-function ArrowIcon({ direction }) {
+function ChevronIcon({ direction }) {
   return (
-    <svg className="carousel-arrow-icon" viewBox="0 0 24 24" aria-hidden="true">
-      {direction === 'left' ? <path d="m15 5-7 7 7 7" /> : <path d="m9 5 7 7-7 7" />}
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      {direction === 'left' ? (
+        <polyline points="15 5 8 12 15 19" />
+      ) : (
+        <polyline points="9 5 16 12 9 19" />
+      )}
     </svg>
   )
 }
 
 export default function ProductCarousel({
   designs,
-  eyebrow,
+  subheading,
   title,
-  description,
-  onSelectDesign,
-  onShowAllProducts,
+  ctaLabel = 'View All Products',
+  ctaHref = '/products',
 }) {
+  const { navigate } = useStore()
   const trackRef = useRef(null)
 
-  const scrollByAmount = (direction) => {
+  const scrollTrack = (direction) => {
     const track = trackRef.current
-    if (!track) {
-      return
-    }
-
-    const amount = Math.max(track.clientWidth * 0.8, 280)
+    if (!track) return
+    const distance = Math.max(track.clientWidth * 0.75, 280)
     track.scrollBy({
-      left: direction === 'left' ? -amount : amount,
+      left: direction === 'left' ? -distance : distance,
       behavior: 'smooth',
     })
   }
 
   return (
-    <section className="section product-carousel-section">
-      <div className="section-header product-carousel-header">
-        <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <h2>{title}</h2>
-          <p>{description}</p>
+    <section className="page-section page-section--bordered">
+      <div className="section-inner">
+        <div className="section-header-center">
+          {subheading && <p className="section-subheading">{subheading}</p>}
+          <h2 className="section-title">{title}</h2>
         </div>
-        <div className="product-carousel-actions">
-          <button
-            type="button"
-            className="carousel-arrow"
-            onClick={() => scrollByAmount('left')}
-            aria-label="Scroll products left"
-          >
-            <ArrowIcon direction="left" />
-          </button>
-          <button
-            type="button"
-            className="carousel-arrow"
-            onClick={() => scrollByAmount('right')}
-            aria-label="Scroll products right"
-          >
-            <ArrowIcon direction="right" />
-          </button>
-        </div>
-      </div>
 
-      <div ref={trackRef} className="product-carousel-track">
-        {designs.map((design) => (
-          <div key={design.id} className="product-carousel-item">
-            <DesignCard design={design} onSelect={onSelectDesign} />
+        <div className="carousel-wrap">
+          <button
+            type="button"
+            className="carousel-nav-btn carousel-nav-btn--prev"
+            onClick={() => scrollTrack('left')}
+            aria-label="Scroll previous"
+          >
+            <ChevronIcon direction="left" />
+          </button>
+
+          <div ref={trackRef} className="carousel-track">
+            {designs.map((design) => (
+              <div key={design.id} className="carousel-slide">
+                <DesignCard design={design} />
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
 
-      <div className="showcase-footer">
-        <button type="button" className="button button-secondary" onClick={onShowAllProducts}>
-          View All Products
-        </button>
+          <button
+            type="button"
+            className="carousel-nav-btn carousel-nav-btn--next"
+            onClick={() => scrollTrack('right')}
+            aria-label="Scroll next"
+          >
+            <ChevronIcon direction="right" />
+          </button>
+        </div>
+
+        <div className="section-action-center">
+          <a
+            href={ctaHref}
+            className="btn btn-primary"
+            onClick={(e) => {
+              e.preventDefault()
+              navigate(ctaHref)
+            }}
+          >
+            {ctaLabel}
+          </a>
+        </div>
       </div>
     </section>
   )

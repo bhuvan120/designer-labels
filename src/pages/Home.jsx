@@ -1,135 +1,130 @@
 import { useMemo, useState } from 'react'
 import Hero from '../components/Hero.jsx'
+import DesignCard from '../components/DesignCard.jsx'
 import ProductCarousel from '../components/ProductCarousel.jsx'
-import DesignerModal from '../components/DesignerModal.jsx'
-import Footer from '../components/Footer.jsx'
+import EditorialGrid from '../components/EditorialGrid.jsx'
+import HeritageTimeline from '../components/HeritageTimeline.jsx'
+import LookbookCarousel from '../components/LookbookCarousel.jsx'
 import designs from '../data/designs.js'
+import { useStore } from '../context/StoreContext.jsx'
+
+const FEATURED_TABS = [
+  { key: 'Womenswear', label: 'Womenswear' },
+  { key: 'Menswear', label: 'Menswear' },
+  { key: 'Design Details', label: 'Design Details' },
+]
 
 export default function Home() {
-  const [activeDesign, setActiveDesign] = useState(null)
-  const featuredDesigns = useMemo(() => designs, [])
-  const womenswearPreview = useMemo(
-    () => designs.filter((item) => item.category === 'Womenswear').slice(0, 2),
+  const { navigate } = useStore()
+  const [activeTab, setActiveTab] = useState('Womenswear')
+
+  const signatureGrid = useMemo(
+    () => designs.filter((item) => item.featured).slice(0, 8),
     [],
   )
-  const menswearPreview = useMemo(
-    () => designs.filter((item) => item.category === 'Menswear').slice(0, 2),
+
+  const newArrivalsCarousel = useMemo(
+    () => designs.filter((item) => item.isNew),
     [],
   )
-  const editorialCards = useMemo(
-    () => [
-      {
-        key: 'celebration',
-        title: 'Celebration Edit',
-        image: '/designs/feedback/feedback-37.jpeg',
-        href: '/products?category=Womenswear',
-      },
-      {
-        key: 'menswear',
-        title: 'Menswear Edit',
-        image: '/designs/feedback/feedback-31.jpeg',
-        href: '/products?category=Menswear',
-      },
-      {
-        key: 'fabric',
-        title: 'Fabric Details',
-        image: '/designs/feedback/feedback-34.jpeg',
-        href: '/products?category=Design%20Details',
-      },
-    ],
-    [],
+
+  const tabbedProducts = useMemo(
+    () => designs.filter((item) => item.category === activeTab).slice(0, 4),
+    [activeTab],
   )
 
   return (
     <>
-      <main>
-        <Hero />
-        <section className="section editorial-section">
-          <div className="section-header editorial-header">
-            <div>
-              <p className="eyebrow">Featured Collection</p>
-              <h2>Curated edits from Niharika&apos;s label.</h2>
-            </div>
+      {/* 1. Full-Bleed Hero Slideshow */}
+      <Hero />
+
+      {/* 2. Signature Pieces 4-Column Grid */}
+      <section className="page-section page-section--bordered">
+        <div className="section-inner">
+          <div className="section-header-center">
+            <h2 className="section-title">Made To Order</h2>
           </div>
 
-          <div className="editorial-grid">
-            {editorialCards.map((card) => (
-              <a key={card.key} href={card.href} className="editorial-card">
-                <img src={card.image} alt={card.title} className="editorial-card-image" />
-                <div className="editorial-card-overlay">
-                  <h3>{card.title}</h3>
-                  <span className="editorial-card-button">View Products</span>
-                </div>
-              </a>
+          <div className="product-grid-4">
+            {signatureGrid.map((design) => (
+              <DesignCard key={design.id} design={design} />
             ))}
           </div>
-        </section>
 
-        <ProductCarousel
-          designs={featuredDesigns}
-          onSelectDesign={setActiveDesign}
-          onShowAllProducts={() => {
-            window.location.href = '/products'
-          }}
-          eyebrow="Selected Pieces"
-          title="A wider look at the collection."
-          description="Scroll through more products here, then open the full collection for every piece."
-        />
-
-        <section className="section category-preview-section">
-          <div className="category-preview-grid">
-            <a href="/products?category=Womenswear" className="category-preview-card">
-              <div className="category-preview-heading">
-                <p className="eyebrow">Womenswear</p>
-                <h2>Selected pieces for women.</h2>
-              </div>
-              <div className="category-preview-images">
-                {womenswearPreview.map((design) => (
-                  <img key={design.id} src={design.image} alt={design.title} className="category-preview-image" />
-                ))}
-              </div>
-              <span className="category-preview-link">Explore Womenswear</span>
-            </a>
-
-            <a href="/products?category=Menswear" className="category-preview-card">
-              <div className="category-preview-heading">
-                <p className="eyebrow">Menswear</p>
-                <h2>Tailored looks for men.</h2>
-              </div>
-              <div className="category-preview-images">
-                {menswearPreview.map((design) => (
-                  <img key={design.id} src={design.image} alt={design.title} className="category-preview-image" />
-                ))}
-              </div>
-              <span className="category-preview-link">Explore Menswear</span>
+          <div className="section-action-center">
+            <a
+              href="/products"
+              className="btn btn-primary"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('/products')
+              }}
+            >
+              View All Products
             </a>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="section home-closing-section">
-          <div className="home-closing-panel">
-            <div className="home-closing-copy">
-              <p className="eyebrow">Made To Order</p>
-              <h2>Custom pieces, label products, and design inquiries in one place.</h2>
-              <p>
-                Explore the full collection or contact Niharika directly for custom looks,
-                product orders, and design collaborations.
-              </p>
-            </div>
+      {/* 3. New Arrivals Horizontal 4-Column Carousel */}
+      <ProductCarousel
+        designs={newArrivalsCarousel}
+        subheading="New Arrivals"
+        title="The Runway Edit"
+        ctaLabel="View All Products"
+        ctaHref="/products"
+      />
 
-            <div className="home-closing-actions">
-              <a href="/products" className="button button-secondary">
-                View All Products
-              </a>
-              <a href="/contact" className="button button-primary">
-                Contact Niharika
-              </a>
+      {/* 4. Edge-to-Edge 3-Column Editorial Collection List */}
+      <EditorialGrid />
+
+      {/* 5. Tabbed Featured Collection Grid */}
+      <section className="page-section page-section--bordered">
+        <div className="section-inner">
+          <div className="section-header-center">
+            <p className="section-subheading">Featured Collection</p>
+            <div className="section-tabs" role="tablist" aria-label="Collection edits">
+              {FEATURED_TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.key}
+                  className={`section-tab-btn ${activeTab === tab.key ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab(tab.key)}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
-        </section>
-      </main>
-      <Footer />
-      <DesignerModal design={activeDesign} onClose={() => setActiveDesign(null)} />
+
+          <div className="product-grid-4">
+            {tabbedProducts.map((design) => (
+              <DesignCard key={design.id} design={design} />
+            ))}
+          </div>
+
+          <div className="section-action-center">
+            <a
+              href={`/products?category=${encodeURIComponent(activeTab)}`}
+              className="btn btn-primary"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate(`/products?category=${encodeURIComponent(activeTab)}`)
+              }}
+            >
+              View All Products
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Collections Heritage 50/50 Split Timeline */}
+      <HeritageTimeline />
+
+      {/* 7. Runway & Studio Looks Carousel */}
+      <LookbookCarousel />
     </>
   )
 }

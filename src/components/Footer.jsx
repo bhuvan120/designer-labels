@@ -1,60 +1,171 @@
-import { getCustomOrderMessage, getWhatsAppUrl } from '../utils/whatsapp.js'
-
-const BRAND_LOGO = '/brand/logo-header.png'
+import { useState } from 'react'
+import { useStore } from '../context/StoreContext.jsx'
+import {
+  INSTAGRAM_URL,
+  getCustomOrderMessage,
+  getWhatsAppUrl,
+} from '../utils/whatsapp.js'
 
 function InstagramIcon() {
   return (
-    <svg className="social-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="4" />
       <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="1" />
+      <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
     </svg>
   )
 }
 
 function WhatsAppIcon() {
   return (
-    <svg className="social-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <path d="M4.5 19.5 5.7 15.4a7.2 7.2 0 1 1 2.9 2.9l-4.1 1.2Z" />
-      <path d="M9.2 8.8c.2-.5.4-.5.7-.5h.5c.2 0 .4 0 .5.4l.6 1.4c.1.2.1.4-.1.6l-.4.5c-.1.1-.2.3 0 .5.4.8 1.1 1.5 2 2 .2.1.4.1.5-.1l.6-.7c.1-.2.3-.2.6-.1l1.4.7c.2.1.4.3.4.5 0 .5-.2 1-.6 1.3-.4.4-1.2.5-2.1.2-1.8-.5-3.8-2.1-4.8-3.8-.5-.9-.8-1.7-.7-2.3.1-.2.2-.4.4-.6Z" />
+      <path d="M9.4 9.1c.2-.4.4-.4.7-.4h.4c.2 0 .4.1.5.4l.5 1.2c.1.2.1.4-.1.5l-.4.4c-.1.1-.2.3 0 .5.4.7 1 1.3 1.8 1.8.2.1.4.1.5-.1l.5-.6c.2-.2.4-.2.6-.1l1.2.6c.2.1.4.3.4.5 0 .4-.2.9-.5 1.2-.4.3-1.1.4-1.9.2-1.6-.4-3.4-1.9-4.3-3.4-.4-.8-.7-1.5-.6-2.1 0-.2.1-.4.3-.6Z" />
     </svg>
   )
 }
 
 export default function Footer() {
+  const { navigate } = useStore()
+  const [email, setEmail] = useState('')
+  const [subscribed, setSubscribed] = useState(false)
+
+  const handleLink = (event, href) => {
+    event.preventDefault()
+    navigate(href)
+  }
+
+  const handleSubscribe = (event) => {
+    event.preventDefault()
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return
+    }
+    setSubscribed(true)
+    setEmail('')
+  }
+
   return (
     <footer className="site-footer">
-      <div className="footer-brand">
-        <img src={BRAND_LOGO} alt="Label Niharika" className="footer-logo" />
-        <p className="footer-copy">Original garments, product concepts, and custom design work by Niharika.</p>
+      <div className="footer-inner">
+        <div>
+          <a
+            href="/"
+            className="footer-brand-lockup"
+            onClick={(e) => handleLink(e, '/')}
+            aria-label="Niharika Badri home"
+          >
+            <span className="logo-crop logo-crop--footer">
+              <img
+                src="/brand/niharika-badri-logo.jpeg"
+                alt="Niharika Badri logo"
+                className="footer-logo-mark"
+              />
+            </span>
+            <span className="footer-brand-wordmark">Niharika Badri</span>
+          </a>
+          <h3 className="footer-heading">About The Brand</h3>
+          <p className="footer-about-text">
+            Niharika Badri crafts contemporary Indian silhouettes rooted in luminous mulberry silk,
+            sheer organza panelling, and architectural handwork — thoughtfully made to order for
+            modern wardrobes and celebration moments.
+          </p>
+          <div className="footer-socials">
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="footer-social-link"
+              aria-label="Instagram"
+            >
+              <InstagramIcon />
+            </a>
+            <a
+              href={getWhatsAppUrl(getCustomOrderMessage())}
+              target="_blank"
+              rel="noreferrer"
+              className="footer-social-link"
+              aria-label="WhatsApp"
+            >
+              <WhatsAppIcon />
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h3 className="footer-heading">Footer Menu</h3>
+          <nav className="footer-menu-list" aria-label="Footer navigation">
+            <a href="/products" className="footer-menu-link" onClick={(e) => handleLink(e, '/products')}>
+              All Collections
+            </a>
+            <a
+              href="/products?category=Womenswear"
+              className="footer-menu-link"
+              onClick={(e) => handleLink(e, '/products?category=Womenswear')}
+            >
+              Womenswear
+            </a>
+            <a
+              href="/products?category=Menswear"
+              className="footer-menu-link"
+              onClick={(e) => handleLink(e, '/products?category=Menswear')}
+            >
+              Menswear
+            </a>
+            <a
+              href="/products?category=Design%20Details"
+              className="footer-menu-link"
+              onClick={(e) => handleLink(e, '/products?category=Design%20Details')}
+            >
+              Fabric &amp; Details
+            </a>
+            <a href="/about" className="footer-menu-link" onClick={(e) => handleLink(e, '/about')}>
+              Our Story
+            </a>
+            <a href="/contact" className="footer-menu-link" onClick={(e) => handleLink(e, '/contact')}>
+              Contact
+            </a>
+          </nav>
+        </div>
+
+        <div>
+          <h3 className="footer-heading">Newsletter</h3>
+          <p className="footer-newsletter-copy">
+            Subscribe to receive updates, private trunk show invites, and access to new edits.
+          </p>
+          <form className="footer-newsletter-form" onSubmit={handleSubscribe}>
+            <input
+              type="email"
+              className="footer-newsletter-input"
+              placeholder="Enter your email address"
+              aria-label="Email address"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setSubscribed(false)
+              }}
+              required
+            />
+            <button type="submit" className="btn btn-primary" style={{ justifySelf: 'start' }}>
+              Subscribe
+            </button>
+            {subscribed && (
+              <p style={{ fontSize: '15px', color: 'var(--heading-color)' }}>
+                Thank you for subscribing to Niharika Badri.
+              </p>
+            )}
+          </form>
+        </div>
       </div>
 
-      <div className="footer-links">
-        <a href="/">Home</a>
-        <a href="/products">Products</a>
-        <a href="/about">About</a>
-        <a href="/contact">Contact</a>
-      </div>
-
-      <div className="footer-socials">
+      <div className="footer-aside">
         <a
-          href="https://www.instagram.com/label_by_niharikabadri/"
-          className="instagram-link footer-instagram"
-          target="_blank"
-          rel="noreferrer"
+          href="/"
+          className="footer-copyright"
+          onClick={(e) => handleLink(e, '/')}
         >
-          <InstagramIcon />
-          <span>@label_by_niharikabadri</span>
+          © Niharika Badri
         </a>
-        <a
-          href={getWhatsAppUrl(getCustomOrderMessage())}
-          className="instagram-link footer-whatsapp"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <WhatsAppIcon />
-          <span>Order on WhatsApp</span>
-        </a>
+        <span className="footer-copyright">Handcrafted &amp; Made To Order</span>
       </div>
     </footer>
   )

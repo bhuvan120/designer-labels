@@ -1,25 +1,48 @@
-import { getProductOrderMessage, getWhatsAppUrl } from '../utils/whatsapp.js'
+import { useStore } from '../context/StoreContext.jsx'
 
-export default function DesignCard({ design, onSelect }) {
-  const orderUrl = getWhatsAppUrl(getProductOrderMessage(design))
+export default function DesignCard({ design }) {
+  const { navigate } = useStore()
+  const href = `/products/${design.id}`
+  const isTechnical = design.category === 'Design Details'
+  const hasAlt = Boolean(design.altImage && design.altImage !== design.image)
+
+  const handleOpen = (event) => {
+    event.preventDefault()
+    navigate(href)
+  }
 
   return (
-    <article className="design-card">
-      <button type="button" className="card-image-wrap" onClick={() => onSelect(design)}>
-        <img src={design.image} alt={design.title} className="card-image" />
-      </button>
+    <article className="product-card">
+      <a
+        href={href}
+        className={`product-card-media ${isTechnical ? 'product-card-media--contain' : ''}`}
+        onClick={handleOpen}
+      >
+        {design.badge && (
+          <span className="product-card-badge">{design.badge}</span>
+        )}
+        <img
+          src={design.image}
+          alt={design.title}
+          className={`product-card-img product-card-img--primary ${isTechnical ? 'product-card-img--contain' : ''} ${hasAlt ? 'has-alt' : ''}`}
+          loading="lazy"
+        />
+        {hasAlt && (
+          <img
+            src={design.altImage}
+            alt=""
+            aria-hidden="true"
+            className="product-card-img product-card-img--alt"
+            loading="lazy"
+          />
+        )}
+      </a>
 
-      <div className="card-body">
-        <button type="button" className="card-title" onClick={() => onSelect(design)}>
+      <div className="product-card-info">
+        <a href={href} className="product-card-title" onClick={handleOpen}>
           {design.title}
-        </button>
-        <p className="card-price">{design.price}</p>
-        <a className="product-order-link" href={orderUrl} target="_blank" rel="noreferrer">
-          Order on WhatsApp
         </a>
-        <button type="button" className="product-image-link" onClick={() => onSelect(design)}>
-          View Details
-        </button>
+        <p className="product-card-price">{design.price}</p>
       </div>
     </article>
   )

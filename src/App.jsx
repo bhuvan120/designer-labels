@@ -1,31 +1,30 @@
-import { useEffect, useState } from 'react'
 import Navbar from './components/Navbar.jsx'
+import Footer from './components/Footer.jsx'
+import CartDrawer from './components/CartDrawer.jsx'
+import FloatingWhatsApp from './components/FloatingWhatsApp.jsx'
 import Home from './pages/Home.jsx'
+import Collections from './pages/Collections.jsx'
+import ProductDetail from './pages/ProductDetail.jsx'
 import About from './pages/About.jsx'
 import Contact from './pages/Contact.jsx'
-import Collections from './pages/Collections.jsx'
+import { useStore } from './context/StoreContext.jsx'
 
 function App() {
-  const [page, setPage] = useState(window.location.pathname || '/')
-
-  useEffect(() => {
-    const handleLocationChange = () => {
-      setPage(window.location.pathname || '/')
-    }
-
-    handleLocationChange()
-    window.addEventListener('popstate', handleLocationChange)
-    return () => window.removeEventListener('popstate', handleLocationChange)
-  }, [])
+  const { pathname, search } = useStore()
 
   const renderPage = () => {
-    switch (page) {
+    if (pathname.startsWith('/products/')) {
+      const productId = pathname.replace('/products/', '').split('/')[0]
+      return <ProductDetail key={productId} productId={productId} />
+    }
+
+    switch (pathname) {
+      case '/products':
+        return <Collections key={search} />
       case '/about':
         return <About />
       case '/contact':
         return <Contact />
-      case '/products':
-        return <Collections />
       case '/':
       default:
         return <Home />
@@ -33,9 +32,12 @@ function App() {
   }
 
   return (
-    <div className={page === '/' ? 'app-shell app-shell-home' : 'app-shell app-shell-inner'}>
-      <Navbar currentPath={page} />
-      {renderPage()}
+    <div className="app-shell">
+      <Navbar />
+      <main className="app-main">{renderPage()}</main>
+      <Footer />
+      <CartDrawer />
+      <FloatingWhatsApp />
     </div>
   )
 }

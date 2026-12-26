@@ -1,16 +1,13 @@
 import { useState } from 'react'
+import {
+  INSTAGRAM_HANDLE,
+  INSTAGRAM_URL,
+  WHATSAPP_DISPLAY,
+  getCustomOrderMessage,
+  getWhatsAppUrl,
+} from '../utils/whatsapp.js'
 
 const initialFields = { name: '', email: '', message: '' }
-
-function InstagramIcon() {
-  return (
-    <svg className="social-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <circle cx="12" cy="12" r="4" />
-      <circle cx="17.5" cy="6.5" r="1" />
-    </svg>
-  )
-}
 
 function validate(values) {
   const errors = {}
@@ -47,64 +44,100 @@ export default function ContactSection() {
   }
 
   return (
-    <section id="contact" className="section contact-section">
-      <div className="contact-intro">
-        <p className="eyebrow">Contact</p>
-        <h2>Contact Niharika for products or design work.</h2>
-        <p>
-          Ask Niharika about buying a showcased product, requesting a custom design, or starting
-          fashion design work.
+    <section id="contact" className="contact-grid">
+      <div className="contact-info-block">
+        <p className="section-subheading" style={{ marginBottom: '-10px' }}>
+          Inquiries
         </p>
-        <a
-          href="https://www.instagram.com/label_by_niharikabadri/"
-          className="instagram-link contact-instagram"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <InstagramIcon />
-          <span>@label_by_niharikabadri</span>
-        </a>
+        <h2 className="section-title">Connect With Niharika</h2>
+        <p style={{ color: 'var(--text-color-light)' }}>
+          Reach out for pricing, ready-to-order pieces, custom colourways, styling requests, or
+          collaborations.
+        </p>
+
+        <div className="contact-detail-list">
+          <div className="contact-detail-item">
+            <strong style={{ minWidth: '92px' }}>WhatsApp</strong>
+            <a
+              href={getWhatsAppUrl(getCustomOrderMessage())}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {WHATSAPP_DISPLAY}
+            </a>
+          </div>
+          <div className="contact-detail-item">
+            <strong style={{ minWidth: '92px' }}>Instagram</strong>
+            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+              {INSTAGRAM_HANDLE}
+            </a>
+          </div>
+          <div className="contact-detail-item">
+            <strong style={{ minWidth: '92px' }}>Orders</strong>
+            <span>Made to order · Custom sizing available</span>
+          </div>
+        </div>
+
+        <div>
+          <a
+            href={getWhatsAppUrl(getCustomOrderMessage())}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-outline-dark"
+          >
+            Chat On WhatsApp
+          </a>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="form-panel" noValidate>
-        <label className="field" htmlFor="contact-name">
-          <span>Name</span>
-          <input
-            id="contact-name"
-            value={fields.name}
-            onChange={handleChange('name')}
-            placeholder="Your full name"
-            type="text"
-          />
-          {errors.name && <small>{errors.name}</small>}
-        </label>
+      <form onSubmit={handleSubmit} className="prestige-form" noValidate>
+        <div className="form-row-2">
+          <label className="form-field" htmlFor="contact-name">
+            <span>Name</span>
+            <input
+              id="contact-name"
+              className="form-input"
+              value={fields.name}
+              onChange={handleChange('name')}
+              placeholder="Your full name"
+              type="text"
+            />
+            {errors.name && <small className="form-error">{errors.name}</small>}
+          </label>
 
-        <label className="field" htmlFor="contact-email">
-          <span>Email</span>
-          <input
-            id="contact-email"
-            value={fields.email}
-            onChange={handleChange('email')}
-            placeholder="client@email.com"
-            type="email"
-          />
-          {errors.email && <small>{errors.email}</small>}
-        </label>
+          <label className="form-field" htmlFor="contact-email">
+            <span>Email</span>
+            <input
+              id="contact-email"
+              className="form-input"
+              value={fields.email}
+              onChange={handleChange('email')}
+              placeholder="you@email.com"
+              type="email"
+            />
+            {errors.email && <small className="form-error">{errors.email}</small>}
+          </label>
+        </div>
 
-        <label className="field" htmlFor="contact-message">
+        <label className="form-field" htmlFor="contact-message">
           <span>Message</span>
           <textarea
             id="contact-message"
+            className="form-textarea"
             value={fields.message}
             onChange={handleChange('message')}
-            placeholder="Tell us what you want to buy, customize, or design"
+            placeholder="Share which piece, occasion, or custom idea you have in mind..."
           />
-          {errors.message && <small>{errors.message}</small>}
+          {errors.message && <small className="form-error">{errors.message}</small>}
         </label>
 
-        {submitted && <p className="success-message">Your inquiry is ready. Niharika will be in touch soon.</p>}
+        {submitted && (
+          <p className="form-success">
+            Thank you. Your inquiry has been noted and Niharika will respond shortly.
+          </p>
+        )}
 
-        <button type="submit" className="button button-primary form-button">
+        <button type="submit" className="btn btn-primary btn-full">
           Send Message
         </button>
       </form>

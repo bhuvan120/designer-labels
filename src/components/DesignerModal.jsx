@@ -1,60 +1,45 @@
 import { getProductOrderMessage, getWhatsAppUrl } from '../utils/whatsapp.js'
 
 export default function DesignerModal({ design, onClose }) {
-  if (!design) {
-    return null
-  }
+  if (!design) return null
 
   const orderUrl = getWhatsAppUrl(getProductOrderMessage(design))
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <article
-        className="modal-card"
+        className="modal-box"
+        style={{ width: 'min(920px, 100%)', padding: 0, overflow: 'hidden' }}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <button type="button" className="modal-close" onClick={onClose}>
-          Close
+        <button
+          type="button"
+          className="modal-close-corner"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          ×
         </button>
 
-        <img src={design.image} alt={design.title} className="modal-image" />
-
-        <div className="modal-content">
-          <p className="eyebrow">{design.category}</p>
-          <h2 id="modal-title">{design.title}</h2>
-          <p className="modal-price">
-            {design.price} | {design.shipNote}
-          </p>
-          <p>{design.fullDescription}</p>
-
-          {design.gallery?.length > 1 && (
-            <div className="modal-gallery">
-              {design.gallery.map((image, index) => (
-                <img
-                  key={`${design.id}-gallery-${index + 1}`}
-                  src={image}
-                  alt={`${design.title} ${index + 1}`}
-                  className="modal-gallery-image"
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="designer-note">
-            <span>Designer</span>
-            <strong>{design.designer}</strong>
-            <p>
-              Contact Niharika to buy this piece, request a custom product, or discuss fashion
-              design work.
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+          <img
+            src={design.image}
+            alt={design.title}
+            style={{ width: '100%', height: '100%', minHeight: '420px', objectFit: 'cover', objectPosition: 'center top' }}
+          />
+          <div style={{ padding: '42px 36px', display: 'grid', alignContent: 'center', gap: '16px' }}>
+            <p className="section-subheading" style={{ marginBottom: 0 }}>
+              {design.category}
             </p>
+            <h2 className="pdp-title">{design.title}</h2>
+            <p className="pdp-price">{design.price}</p>
+            <p>{design.fullDescription}</p>
+            <a className="btn btn-primary btn-full" href={orderUrl} target="_blank" rel="noreferrer">
+              Order On WhatsApp
+            </a>
           </div>
-
-          <a className="button button-primary" href={orderUrl} target="_blank" rel="noreferrer">
-            Order on WhatsApp
-          </a>
         </div>
       </article>
     </div>
