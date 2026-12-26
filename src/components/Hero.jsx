@@ -31,7 +31,10 @@ export default function Hero() {
                   src={panel.src}
                   alt={panelIdx === 0 ? slide.title : ''}
                   className="hero-slide-image"
-                  style={{ objectPosition: panel.position || 'center 8%' }}
+                  style={{
+                    objectPosition: panel.position || 'center 8%',
+                    ...(panel.scale ? { transform: `scale(${panel.scale})`, transformOrigin: 'center top' } : {}),
+                  }}
                   loading={index === 0 ? 'eager' : 'lazy'}
                 />
               </div>

@@ -65,9 +65,9 @@ export default function Footer() {
           </a>
           <h3 className="footer-heading">About The Brand</h3>
           <p className="footer-about-text">
-            Niharika Badri crafts contemporary Indian silhouettes rooted in luminous mulberry silk,
-            sheer organza panelling, and architectural handwork — thoughtfully made to order for
-            modern wardrobes and celebration moments.
+            Wearable stories, crafted in India. Label by Niharika Badri creates limited-edition
+            contemporary designer wear — from Parnika floral sarees and Luminous Tides glow-in-the-dark
+            Chanderi silk to tailored menswear, kidswear, and Kala by Niharika silk scarves.
           </p>
           <div className="footer-socials">
             <a
@@ -98,6 +98,20 @@ export default function Footer() {
               All Collections
             </a>
             <a
+              href="/products?category=Sarees"
+              className="footer-menu-link"
+              onClick={(e) => handleLink(e, '/products?category=Sarees')}
+            >
+              Sarees (Parnika)
+            </a>
+            <a
+              href="/products?q=Luminous%20Tides"
+              className="footer-menu-link"
+              onClick={(e) => handleLink(e, '/products?q=Luminous%20Tides')}
+            >
+              Luminous Tides
+            </a>
+            <a
               href="/products?category=Womenswear"
               className="footer-menu-link"
               onClick={(e) => handleLink(e, '/products?category=Womenswear')}
@@ -112,11 +126,18 @@ export default function Footer() {
               Menswear
             </a>
             <a
-              href="/products?category=Design%20Details"
+              href="/products?category=Kidswear"
               className="footer-menu-link"
-              onClick={(e) => handleLink(e, '/products?category=Design%20Details')}
+              onClick={(e) => handleLink(e, '/products?category=Kidswear')}
             >
-              Fabric &amp; Details
+              Kidswear
+            </a>
+            <a
+              href="/products?category=Accessories"
+              className="footer-menu-link"
+              onClick={(e) => handleLink(e, '/products?category=Accessories')}
+            >
+              Silk Scarves
             </a>
             <a href="/about" className="footer-menu-link" onClick={(e) => handleLink(e, '/about')}>
               Our Story

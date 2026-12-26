@@ -3,7 +3,7 @@ import { useStore } from '../context/StoreContext.jsx'
 export default function DesignCard({ design }) {
   const { navigate } = useStore()
   const href = `/products/${design.id}`
-  const isTechnical = design.category === 'Design Details'
+  const isContain = design.category === 'Design Details' || design.cardContain
   const hasAlt = Boolean(design.altImage && design.altImage !== design.image)
 
   const handleOpen = (event) => {
@@ -15,7 +15,7 @@ export default function DesignCard({ design }) {
     <article className="product-card">
       <a
         href={href}
-        className={`product-card-media ${isTechnical ? 'product-card-media--contain' : ''}`}
+        className={`product-card-media ${isContain ? 'product-card-media--contain' : ''}`}
         onClick={handleOpen}
       >
         {design.badge && (
@@ -24,7 +24,8 @@ export default function DesignCard({ design }) {
         <img
           src={design.image}
           alt={design.title}
-          className={`product-card-img product-card-img--primary ${isTechnical ? 'product-card-img--contain' : ''} ${hasAlt ? 'has-alt' : ''}`}
+          className={`product-card-img product-card-img--primary ${isContain ? 'product-card-img--contain' : ''} ${hasAlt ? 'has-alt' : ''}`}
+          style={design.cardImageStyle}
           loading="lazy"
         />
         {hasAlt && (

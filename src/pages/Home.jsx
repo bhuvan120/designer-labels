@@ -9,16 +9,18 @@ import designs from '../data/designs.js'
 import { useStore } from '../context/StoreContext.jsx'
 
 const FEATURED_TABS = [
-  { key: 'Womenswear', label: 'Womenswear' },
-  { key: 'Menswear', label: 'Menswear' },
-  { key: 'Design Details', label: 'Design Details' },
+  { key: 'Luminous Tides', label: 'Luminous Tides', isCollection: true },
+  { key: 'Sarees', label: 'Sarees', isCollection: false },
+  { key: 'Womenswear', label: 'Womenswear', isCollection: false },
+  { key: 'Menswear', label: 'Menswear', isCollection: false },
+  { key: 'Kidswear', label: 'Kidswear', isCollection: false },
 ]
 
 export default function Home() {
   const { navigate } = useStore()
-  const [activeTab, setActiveTab] = useState('Womenswear')
+  const [activeTab, setActiveTab] = useState('Luminous Tides')
 
-  const signatureGrid = useMemo(
+  const latestLaunchGrid = useMemo(
     () => designs.filter((item) => item.featured).slice(0, 8),
     [],
   )
@@ -28,25 +30,35 @@ export default function Home() {
     [],
   )
 
-  const tabbedProducts = useMemo(
-    () => designs.filter((item) => item.category === activeTab).slice(0, 4),
-    [activeTab],
-  )
+  const activeTabConfig =
+    FEATURED_TABS.find((tab) => tab.key === activeTab) || FEATURED_TABS[0]
+
+  const tabbedProducts = useMemo(() => {
+    const matches = activeTabConfig.isCollection
+      ? designs.filter((item) => item.collection === activeTabConfig.key)
+      : designs.filter((item) => item.category === activeTabConfig.key)
+    return matches.slice(0, 4)
+  }, [activeTabConfig])
+
+  const tabbedCtaHref = activeTabConfig.isCollection
+    ? `/products?q=${encodeURIComponent(activeTabConfig.key)}`
+    : `/products?category=${encodeURIComponent(activeTabConfig.key)}`
 
   return (
     <>
       {/* 1. Full-Bleed Hero Slideshow */}
       <Hero />
 
-      {/* 2. Signature Pieces 4-Column Grid */}
+      {/* 2. Latest Releases & Signature Pieces 4-Column Grid */}
       <section className="page-section page-section--bordered">
         <div className="section-inner">
           <div className="section-header-center">
-            <h2 className="section-title">Made To Order</h2>
+            <p className="section-subheading">Wearable Stories, Crafted In India</p>
+            <h2 className="section-title">Latest Releases</h2>
           </div>
 
           <div className="product-grid-4">
-            {signatureGrid.map((design) => (
+            {latestLaunchGrid.map((design) => (
               <DesignCard key={design.id} design={design} />
             ))}
           </div>
@@ -66,12 +78,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. New Arrivals Horizontal 4-Column Carousel */}
+      {/* 3. New From Instagram Horizontal 4-Column Carousel */}
       <ProductCarousel
         designs={newArrivalsCarousel}
-        subheading="New Arrivals"
-        title="The Runway Edit"
-        ctaLabel="View All Products"
+        subheading="Fresh From Instagram"
+        title="Parnika & Luminous Tides"
+        ctaLabel="View All New Arrivals"
         ctaHref="/products"
       />
 
@@ -107,11 +119,11 @@ export default function Home() {
 
           <div className="section-action-center">
             <a
-              href={`/products?category=${encodeURIComponent(activeTab)}`}
+              href={tabbedCtaHref}
               className="btn btn-primary"
               onClick={(e) => {
                 e.preventDefault()
-                navigate(`/products?category=${encodeURIComponent(activeTab)}`)
+                navigate(tabbedCtaHref)
               }}
             >
               View All Products
@@ -123,7 +135,7 @@ export default function Home() {
       {/* 6. Collections Heritage 50/50 Split Timeline */}
       <HeritageTimeline />
 
-      {/* 7. Runway & Studio Looks Carousel */}
+      {/* 7. Lookbook Carousel */}
       <LookbookCarousel />
     </>
   )

@@ -9,22 +9,30 @@ import {
 
 const ANNOUNCEMENTS = [
   {
-    text: 'MADE TO ORDER · CUSTOM SIZING AVAILABLE ON ALL PIECES',
-    href: '/products',
+    text: 'NEW LAUNCH: PARNIKA — WHISPERS OF NATURE SAREE COLLECTION',
+    href: '/products?category=Sarees',
   },
   {
-    text: 'NEW LAUNCH: THE AZURE & MULBERRY RUNWAY EDIT',
-    href: '/products?category=Womenswear',
+    text: 'LUMINOUS TIDES: GLOW-IN-THE-DARK CHANDERI SILK · LIMITED PIECES',
+    href: '/products?q=Luminous%20Tides',
+  },
+  {
+    text: 'WEARABLE STORIES, CRAFTED IN INDIA · CUSTOM SIZING AVAILABLE',
+    href: '/products',
   },
 ]
 
 const NAV_ITEMS = [
   { label: 'New Arrivals', href: '/products' },
-  { label: 'Made to Order', href: '/products?availability=Made%20to%20order' },
+  { label: 'Sarees', href: '/products?category=Sarees' },
   {
     label: 'Women',
     children: [
       { label: 'All Womenswear', href: '/products?category=Womenswear' },
+      { label: 'Parnika Floral Saree', href: '/products/parnika-floral-saree' },
+      { label: 'Jellyfish Radium Saree', href: '/products/luminous-jellyfish-saree' },
+      { label: 'Sea Turtle Glow Coord', href: '/products/luminous-turtle-coord' },
+      { label: 'Jellyfish Glow Coord', href: '/products/luminous-jellyfish-coord' },
       { label: 'Azure Wave Set', href: '/products/azure-wave-set' },
       { label: 'Mulberry Stream Dress', href: '/products/mulberry-stream-dress' },
       { label: 'Mosaic Silk Dress', href: '/products/mosaic-silk-dress' },
@@ -40,8 +48,19 @@ const NAV_ITEMS = [
     ],
   },
   {
+    label: 'Kidswear',
+    children: [
+      { label: 'All Kidswear', href: '/products?category=Kidswear' },
+      { label: 'Jellyfish Tiered Frock', href: '/products/luminous-kids-frock' },
+      { label: 'Jellyfish Boy’s Kurta Set', href: '/products/luminous-kids-kurta' },
+    ],
+  },
+  {
     label: 'Shop By Collection',
     children: [
+      { label: 'Parnika — Sarees', href: '/products?q=Parnika' },
+      { label: 'Luminous Tides', href: '/products?q=Luminous%20Tides' },
+      { label: 'Kala by Niharika', href: '/products?q=Kala' },
       { label: 'Azure Wave', href: '/products?q=Azure%20Wave' },
       { label: 'Mulberry Stream', href: '/products?q=Mulberry%20Stream' },
       { label: 'Mosaic Silk', href: '/products?q=Mosaic%20Silk' },
@@ -50,6 +69,7 @@ const NAV_ITEMS = [
       { label: 'Aqua Cargo', href: '/products?q=Aqua%20Cargo' },
     ],
   },
+  { label: 'Silk Scarves', href: '/products?category=Accessories' },
   { label: 'Design Details', href: '/products?category=Design%20Details' },
   { label: 'Our Story', href: '/about' },
   { label: 'Contact & Custom Orders', href: '/contact' },
@@ -288,20 +308,23 @@ export default function Navbar() {
               <div>
                 <p className="search-suggestions-title">Quick Links</p>
                 <div className="search-suggestions-list">
+                  <button type="button" onClick={() => navigate('/products?q=Parnika')}>
+                    Parnika Sarees
+                  </button>
+                  <button type="button" onClick={() => navigate('/products?q=Luminous%20Tides')}>
+                    Luminous Tides (Glow Edit)
+                  </button>
+                  <button type="button" onClick={() => navigate('/products?category=Kidswear')}>
+                    Kidswear Edit
+                  </button>
                   <button type="button" onClick={() => navigate('/products?category=Womenswear')}>
                     Womenswear Edit
                   </button>
                   <button type="button" onClick={() => navigate('/products?category=Menswear')}>
                     Menswear Edit
                   </button>
-                  <button type="button" onClick={() => navigate('/products?category=Design%20Details')}>
-                    Fabric &amp; Technical Details
-                  </button>
-                  <button type="button" onClick={() => navigate('/products?q=Mulberry%20Silk')}>
-                    Mulberry Silk
-                  </button>
-                  <button type="button" onClick={() => navigate('/contact')}>
-                    Custom Orders
+                  <button type="button" onClick={() => navigate('/products?category=Accessories')}>
+                    Kala by Niharika Scarves
                   </button>
                 </div>
               </div>

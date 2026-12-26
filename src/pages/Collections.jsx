@@ -11,8 +11,14 @@ const SORT_OPTIONS = [
   { key: 'mens-first', label: 'Menswear First' },
 ]
 
-const CATEGORIES = ['Womenswear', 'Menswear', 'Design Details']
-const AVAILABILITIES = ['Made to order', 'Custom order', 'Runway piece', 'Design reference']
+const CATEGORIES = ['Sarees', 'Womenswear', 'Menswear', 'Kidswear', 'Accessories', 'Design Details']
+const AVAILABILITIES = [
+  'Made to order',
+  'Dispatches in 7 days',
+  'Custom order',
+  'Runway piece',
+  'Design reference',
+]
 
 function normalizeSearch(value) {
   return value
