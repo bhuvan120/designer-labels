@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DesignCard from '../components/DesignCard.jsx'
-import designs, { filterColors, sizeOptions } from '../data/designs.js'
+import { filterColors, sizeOptions } from '../data/designs.js'
 import { useStore } from '../context/StoreContext.jsx'
 
 const SORT_OPTIONS = [
@@ -81,7 +81,7 @@ function CloseIcon() {
 }
 
 export default function Collections() {
-  const { search, navigate } = useStore()
+  const { search, navigate, catalog: designs } = useStore()
   const params = useMemo(() => new URLSearchParams(search), [search])
   const urlCategory = params.get('category') || ''
   const urlAvailability = params.get('availability') || ''
@@ -131,7 +131,7 @@ export default function Collections() {
       counts[cat] = designs.filter((item) => item.category === cat).length
     })
     return counts
-  }, [])
+  }, [designs])
 
   const sizeCounts = useMemo(() => {
     const counts = {}
@@ -139,7 +139,7 @@ export default function Collections() {
       counts[sz] = designs.filter((item) => item.sizes?.includes(sz)).length
     })
     return counts
-  }, [])
+  }, [designs])
 
   const availabilityCounts = useMemo(() => {
     const counts = {}
@@ -147,7 +147,7 @@ export default function Collections() {
       counts[av] = designs.filter((item) => item.shipNote === av).length
     })
     return counts
-  }, [])
+  }, [designs])
 
   const filteredAndSorted = useMemo(() => {
     const normalizedQuery = normalizeSearch(urlQuery)
@@ -216,7 +216,7 @@ export default function Collections() {
     }
 
     return sorted
-  }, [selectedCategories, selectedColors, selectedSizes, selectedAvailability, urlQuery, sortBy])
+  }, [designs, selectedCategories, selectedColors, selectedSizes, selectedAvailability, urlQuery, sortBy])
 
   const hasActiveFilters =
     selectedCategories.length > 0 ||

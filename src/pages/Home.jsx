@@ -5,7 +5,6 @@ import ProductCarousel from '../components/ProductCarousel.jsx'
 import EditorialGrid from '../components/EditorialGrid.jsx'
 import HeritageTimeline from '../components/HeritageTimeline.jsx'
 import LookbookCarousel from '../components/LookbookCarousel.jsx'
-import designs from '../data/designs.js'
 import { useStore } from '../context/StoreContext.jsx'
 
 const FEATURED_TABS = [
@@ -17,17 +16,17 @@ const FEATURED_TABS = [
 ]
 
 export default function Home() {
-  const { navigate } = useStore()
+  const { navigate, catalog: designs } = useStore()
   const [activeTab, setActiveTab] = useState('Luminous Tides')
 
   const latestLaunchGrid = useMemo(
     () => designs.filter((item) => item.featured).slice(0, 8),
-    [],
+    [designs],
   )
 
   const newArrivalsCarousel = useMemo(
     () => designs.filter((item) => item.isNew),
-    [],
+    [designs],
   )
 
   const activeTabConfig =
@@ -38,7 +37,7 @@ export default function Home() {
       ? designs.filter((item) => item.collection === activeTabConfig.key)
       : designs.filter((item) => item.category === activeTabConfig.key)
     return matches.slice(0, 4)
-  }, [activeTabConfig])
+  }, [designs, activeTabConfig])
 
   const tabbedCtaHref = activeTabConfig.isCollection
     ? `/products?q=${encodeURIComponent(activeTabConfig.key)}`

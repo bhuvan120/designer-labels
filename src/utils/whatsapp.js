@@ -1,13 +1,14 @@
-// Niharika's WhatsApp number in international format, without +, spaces, or dashes.
-const WHATSAPP_NUMBER = '919247585357'
+// Default WhatsApp number in international format, without +, spaces, or dashes.
+const DEFAULT_WHATSAPP_NUMBER = '919247585357'
 export const WHATSAPP_DISPLAY = '+91 92475 85357'
 export const INSTAGRAM_URL = 'https://www.instagram.com/label_by_niharikabadri/'
 export const INSTAGRAM_HANDLE = '@label_by_niharikabadri'
 
-export function getWhatsAppUrl(message) {
+export function getWhatsAppUrl(message, customNumber) {
+  const number = (customNumber || DEFAULT_WHATSAPP_NUMBER).replace(/\D/g, '')
   const encodedMessage = encodeURIComponent(message)
-  return WHATSAPP_NUMBER
-    ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`
+  return number
+    ? `https://wa.me/${number}?text=${encodedMessage}`
     : `https://wa.me/?text=${encodedMessage}`
 }
 

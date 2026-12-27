@@ -7,6 +7,7 @@ import Collections from './pages/Collections.jsx'
 import ProductDetail from './pages/ProductDetail.jsx'
 import About from './pages/About.jsx'
 import Contact from './pages/Contact.jsx'
+import Admin from './pages/Admin.jsx'
 import { useStore } from './context/StoreContext.jsx'
 
 function App() {
@@ -19,6 +20,8 @@ function App() {
     }
 
     switch (pathname) {
+      case '/admin':
+        return <Admin />
       case '/products':
         return <Collections key={search} />
       case '/about':

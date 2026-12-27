@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import DesignCard from '../components/DesignCard.jsx'
-import designs, { sizeChartData } from '../data/designs.js'
+import { sizeChartData } from '../data/designs.js'
 import { useStore } from '../context/StoreContext.jsx'
 import {
-  WHATSAPP_DISPLAY,
   getProductOrderMessage,
   getWhatsAppUrl,
 } from '../utils/whatsapp.js'
@@ -30,10 +29,10 @@ function CloseIcon() {
 }
 
 export default function ProductDetail({ productId }) {
-  const { navigate, addToBag } = useStore()
+  const { navigate, addToBag, catalog: designs, siteSettings } = useStore()
   const design = useMemo(
     () => designs.find((item) => item.id === productId),
-    [productId],
+    [designs, productId],
   )
 
   const [selectedSize, setSelectedSize] = useState(() =>
@@ -56,7 +55,7 @@ export default function ProductDetail({ productId }) {
       (item) => item.id !== design.id && item.category !== design.category,
     )
     return [...sameCategory, ...others].slice(0, 4)
-  }, [design])
+  }, [designs, design])
 
   if (!design) {
     return (
@@ -81,6 +80,7 @@ export default function ProductDetail({ productId }) {
       quantity,
       measurements,
     }),
+    siteSettings.whatsappNumber,
   )
 
   const scrollToGalleryImage = (index) => {
@@ -224,7 +224,7 @@ export default function ProductDetail({ productId }) {
               For bespoke sizing, colour edits, or expedited orders, message Niharika directly on
               WhatsApp at{' '}
               <a href={whatsAppUrl} target="_blank" rel="noreferrer">
-                {WHATSAPP_DISPLAY}
+                {siteSettings.whatsappDisplay}
               </a>
               .
             </span>

@@ -1,26 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from '../context/StoreContext.jsx'
-import designs from '../data/designs.js'
 import {
-  INSTAGRAM_URL,
   getCustomOrderMessage,
   getWhatsAppUrl,
 } from '../utils/whatsapp.js'
-
-const ANNOUNCEMENTS = [
-  {
-    text: 'NEW LAUNCH: PARNIKA — WHISPERS OF NATURE SAREE COLLECTION',
-    href: '/products?category=Sarees',
-  },
-  {
-    text: 'LUMINOUS TIDES: GLOW-IN-THE-DARK CHANDERI SILK · LIMITED PIECES',
-    href: '/products?q=Luminous%20Tides',
-  },
-  {
-    text: 'WEARABLE STORIES, CRAFTED IN INDIA · CUSTOM SIZING AVAILABLE',
-    href: '/products',
-  },
-]
 
 const NAV_ITEMS = [
   { label: 'New Arrivals', href: '/products' },
@@ -73,6 +56,7 @@ const NAV_ITEMS = [
   { label: 'Design Details', href: '/products?category=Design%20Details' },
   { label: 'Our Story', href: '/about' },
   { label: 'Contact & Custom Orders', href: '/contact' },
+  { label: 'Admin Dashboard', href: '/admin' },
 ]
 
 function HamburgerIcon() {
@@ -124,6 +108,8 @@ function BagIcon() {
 export default function Navbar() {
   const {
     navigate,
+    catalog: designs,
+    siteSettings,
     bagCount,
     menuOpen,
     setMenuOpen,
@@ -132,17 +118,19 @@ export default function Navbar() {
     setBagOpen,
   } = useStore()
 
+  const announcements = siteSettings.announcements
   const [announcementIdx, setAnnouncementIdx] = useState(0)
   const [expandedGroup, setExpandedGroup] = useState('Women')
   const [query, setQuery] = useState('')
   const searchInputRef = useRef(null)
 
   useEffect(() => {
+    if (!announcements.length) return undefined
     const timer = window.setInterval(() => {
-      setAnnouncementIdx((idx) => (idx + 1) % ANNOUNCEMENTS.length)
+      setAnnouncementIdx((idx) => (idx + 1) % announcements.length)
     }, 5200)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [announcements.length])
 
   useEffect(() => {
     if (searchOpen) {
@@ -184,7 +172,7 @@ export default function Navbar() {
         return haystack.includes(trimmed)
       })
       .slice(0, 4)
-  }, [query])
+  }, [designs, query])
 
   const handleSearchSubmit = (event) => {
     event.preventDefault()
@@ -197,7 +185,10 @@ export default function Navbar() {
     navigate(href)
   }
 
-  const activeAnnouncement = ANNOUNCEMENTS[announcementIdx]
+  const activeAnnouncement = announcements[announcementIdx % announcements.length] || {
+    text: 'WEARABLE STORIES, CRAFTED IN INDIA',
+    href: '/products',
+  }
 
   return (
     <>
@@ -466,7 +457,7 @@ export default function Navbar() {
 
         <div className="nav-drawer-footer">
           <a
-            href={INSTAGRAM_URL}
+            href={siteSettings.instagramUrl}
             target="_blank"
             rel="noreferrer"
             className="nav-drawer-social"
@@ -474,7 +465,7 @@ export default function Navbar() {
             Instagram
           </a>
           <a
-            href={getWhatsAppUrl(getCustomOrderMessage())}
+            href={getWhatsAppUrl(getCustomOrderMessage(), siteSettings.whatsappNumber)}
             target="_blank"
             rel="noreferrer"
             className="nav-drawer-social"

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../context/StoreContext.jsx'
 import {
-  INSTAGRAM_URL,
   getCustomOrderMessage,
   getWhatsAppUrl,
 } from '../utils/whatsapp.js'
@@ -26,7 +25,7 @@ function WhatsAppIcon() {
 }
 
 export default function Footer() {
-  const { navigate } = useStore()
+  const { navigate, siteSettings } = useStore()
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
 
@@ -71,7 +70,7 @@ export default function Footer() {
           </p>
           <div className="footer-socials">
             <a
-              href={INSTAGRAM_URL}
+              href={siteSettings.instagramUrl}
               target="_blank"
               rel="noreferrer"
               className="footer-social-link"
@@ -80,7 +79,7 @@ export default function Footer() {
               <InstagramIcon />
             </a>
             <a
-              href={getWhatsAppUrl(getCustomOrderMessage())}
+              href={getWhatsAppUrl(getCustomOrderMessage(), siteSettings.whatsappNumber)}
               target="_blank"
               rel="noreferrer"
               className="footer-social-link"
@@ -186,7 +185,17 @@ export default function Footer() {
         >
           © Niharika Badri
         </a>
-        <span className="footer-copyright">Handcrafted &amp; Made To Order</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
+          <a
+            href="/admin"
+            className="footer-copyright"
+            onClick={(e) => handleLink(e, '/admin')}
+            style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '2px' }}
+          >
+            Admin
+          </a>
+          <span className="footer-copyright">Handcrafted &amp; Made To Order</span>
+        </div>
       </div>
     </footer>
   )

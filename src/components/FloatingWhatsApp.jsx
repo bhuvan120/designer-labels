@@ -1,9 +1,16 @@
+import { useStore } from '../context/StoreContext.jsx'
 import { getCustomOrderMessage, getWhatsAppUrl } from '../utils/whatsapp.js'
 
 export default function FloatingWhatsApp() {
+  const { siteSettings, pathname } = useStore()
+
+  if (pathname.startsWith('/admin')) {
+    return null
+  }
+
   return (
     <a
-      href={getWhatsAppUrl(getCustomOrderMessage())}
+      href={getWhatsAppUrl(getCustomOrderMessage(), siteSettings.whatsappNumber)}
       target="_blank"
       rel="noreferrer"
       className="floating-whatsapp"

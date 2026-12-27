@@ -18,9 +18,10 @@ export default function CartDrawer() {
     updateBagQuantity,
     removeFromBag,
     navigate,
+    siteSettings,
   } = useStore()
 
-  const orderUrl = getWhatsAppUrl(getBagOrderMessage(bag))
+  const orderUrl = getWhatsAppUrl(getBagOrderMessage(bag), siteSettings.whatsappNumber)
 
   return (
     <>
