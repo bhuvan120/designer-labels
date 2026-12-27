@@ -1,9 +1,15 @@
 import { useRef, useState } from 'react'
-import { lookbookItems } from '../data/designs.js'
+import { DEFAULT_LOOKBOOK_ITEMS, DEFAULT_SITE_CONTENT } from '../data/siteContentDefaults.js'
 import { useStore } from '../context/StoreContext.jsx'
+import { resolveProductHref } from '../utils/productLinks.js'
 
 export default function LookbookCarousel() {
-  const { navigate } = useStore()
+  const { navigate, siteSettings, catalog } = useStore()
+  const content = { ...DEFAULT_SITE_CONTENT, ...(siteSettings?.content || {}) }
+  const items =
+    Array.isArray(siteSettings?.lookbookItems) && siteSettings.lookbookItems.length > 0
+      ? siteSettings.lookbookItems
+      : DEFAULT_LOOKBOOK_ITEMS
   const trackRef = useRef(null)
   const [activeDot, setActiveDot] = useState(0)
 
@@ -24,33 +30,37 @@ export default function LookbookCarousel() {
     <section className="page-section page-section--bordered" aria-label="Runway and lookbook">
       <div className="section-inner">
         <div className="section-header-center">
-          <h2 className="section-title">Runway &amp; Studio Looks</h2>
+          <h2 className="section-title">{content.lookbookTitle}</h2>
         </div>
 
         <div ref={trackRef} className="lookbook-grid-track">
-          {lookbookItems.map((look) => (
-            <a
-              key={look.id}
-              href={look.href}
-              className="lookbook-card"
-              onClick={(e) => {
-                e.preventDefault()
-                navigate(look.href)
-              }}
-            >
-              <img src={look.image} alt={look.title} loading="lazy" />
-              <div className="lookbook-card-caption">
-                <p className="lookbook-card-title">{look.title}</p>
-                <p className="lookbook-card-sub">{look.subtitle}</p>
-              </div>
-            </a>
-          ))}
+          {items.map((look, index) => {
+            const href = resolveProductHref(look.href || '/products', catalog)
+            return (
+              <a
+                key={look.id || `look-${index}`}
+                href={href}
+                className="lookbook-card"
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate(href)
+                }}
+              >
+                <img src={look.image} alt={look.title} loading="lazy" />
+                {look.tag && <span className="lookbook-tag-pill">{look.tag}</span>}
+                <div className="lookbook-card-caption">
+                  <p className="lookbook-card-title">{look.title}</p>
+                  {look.subtitle && <p className="lookbook-card-sub">{look.subtitle}</p>}
+                </div>
+              </a>
+            )
+          })}
         </div>
 
         <div className="lookbook-dots" role="tablist" aria-label="Lookbook slides">
-          {lookbookItems.map((look, index) => (
+          {items.map((look, index) => (
             <button
-              key={look.id}
+              key={look.id || `look-dot-${index}`}
               type="button"
               role="tab"
               aria-selected={index === activeDot}

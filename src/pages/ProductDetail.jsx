@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import DesignCard from '../components/DesignCard.jsx'
 import { sizeChartData } from '../data/designs.js'
 import { useStore } from '../context/StoreContext.jsx'
+import { findProductByIdOrAlias } from '../utils/productLinks.js'
 import {
   getProductOrderMessage,
   getWhatsAppUrl,
@@ -31,7 +32,7 @@ function CloseIcon() {
 export default function ProductDetail({ productId }) {
   const { navigate, addToBag, catalog: designs, siteSettings } = useStore()
   const design = useMemo(
-    () => designs.find((item) => item.id === productId),
+    () => findProductByIdOrAlias(productId, designs),
     [designs, productId],
   )
 

@@ -5,6 +5,7 @@ import ProductCarousel from '../components/ProductCarousel.jsx'
 import EditorialGrid from '../components/EditorialGrid.jsx'
 import HeritageTimeline from '../components/HeritageTimeline.jsx'
 import LookbookCarousel from '../components/LookbookCarousel.jsx'
+import { DEFAULT_SITE_CONTENT } from '../data/siteContentDefaults.js'
 import { useStore } from '../context/StoreContext.jsx'
 
 const FEATURED_TABS = [
@@ -16,7 +17,8 @@ const FEATURED_TABS = [
 ]
 
 export default function Home() {
-  const { navigate, catalog: designs } = useStore()
+  const { navigate, catalog: designs, siteSettings } = useStore()
+  const content = { ...DEFAULT_SITE_CONTENT, ...(siteSettings?.content || {}) }
   const [activeTab, setActiveTab] = useState('Luminous Tides')
 
   const latestLaunchGrid = useMemo(
@@ -34,7 +36,10 @@ export default function Home() {
 
   const tabbedProducts = useMemo(() => {
     const matches = activeTabConfig.isCollection
-      ? designs.filter((item) => item.collection === activeTabConfig.key)
+      ? designs.filter(
+          (item) =>
+            (item.collection || '').toLowerCase() === activeTabConfig.key.toLowerCase(),
+        )
       : designs.filter((item) => item.category === activeTabConfig.key)
     return matches.slice(0, 4)
   }, [designs, activeTabConfig])
@@ -52,8 +57,10 @@ export default function Home() {
       <section className="page-section page-section--bordered">
         <div className="section-inner">
           <div className="section-header-center">
-            <p className="section-subheading">Wearable Stories, Crafted In India</p>
-            <h2 className="section-title">Latest Releases</h2>
+            {content.latestSubheading && (
+              <p className="section-subheading">{content.latestSubheading}</p>
+            )}
+            <h2 className="section-title">{content.latestTitle}</h2>
           </div>
 
           <div className="product-grid-4">
@@ -71,7 +78,7 @@ export default function Home() {
                 navigate('/products')
               }}
             >
-              View All Products
+              {content.latestCta}
             </a>
           </div>
         </div>
@@ -80,9 +87,9 @@ export default function Home() {
       {/* 3. New From Instagram Horizontal 4-Column Carousel */}
       <ProductCarousel
         designs={newArrivalsCarousel}
-        subheading="Fresh From Instagram"
-        title="Parnika & Luminous Tides"
-        ctaLabel="View All New Arrivals"
+        subheading={content.carouselSubheading}
+        title={content.carouselTitle}
+        ctaLabel={content.carouselCta}
         ctaHref="/products"
       />
 
@@ -93,7 +100,9 @@ export default function Home() {
       <section className="page-section page-section--bordered">
         <div className="section-inner">
           <div className="section-header-center">
-            <p className="section-subheading">Featured Collection</p>
+            {content.featuredSubheading && (
+              <p className="section-subheading">{content.featuredSubheading}</p>
+            )}
             <div className="section-tabs" role="tablist" aria-label="Collection edits">
               {FEATURED_TABS.map((tab) => (
                 <button
@@ -125,7 +134,7 @@ export default function Home() {
                 navigate(tabbedCtaHref)
               }}
             >
-              View All Products
+              {content.featuredCta}
             </a>
           </div>
         </div>

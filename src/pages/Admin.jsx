@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import AdminProductEditor from '../components/AdminProductEditor.jsx'
+import AdminContentEditor from '../components/AdminContentEditor.jsx'
 import { DEFAULT_ADMIN_PASSCODE, useStore } from '../context/StoreContext.jsx'
 import { isFirebaseConfigured } from '../lib/firebase.js'
 import { estimateStorageUsageKB } from '../utils/imageUpload.js'
@@ -606,6 +607,16 @@ export default function Admin() {
         </button>
         <button
           type="button"
+          className={`section-tab-btn ${activeTab === 'content' ? 'is-active' : ''}`}
+          onClick={() => {
+            setActiveTab('content')
+            setEditorMode(null)
+          }}
+        >
+          Content, Banners &amp; Footer
+        </button>
+        <button
+          type="button"
           className={`section-tab-btn ${activeTab === 'settings' ? 'is-active' : ''}`}
           onClick={() => {
             setActiveTab('settings')
@@ -652,6 +663,8 @@ export default function Admin() {
 
       {activeTab === 'settings' ? (
         <StoreSettingsTab />
+      ) : activeTab === 'content' ? (
+        <AdminContentEditor />
       ) : editorMode ? (
         <AdminProductEditor
           product={editorMode === 'new' ? null : editorMode}

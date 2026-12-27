@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../context/StoreContext.jsx'
+import { DEFAULT_SITE_CONTENT } from '../data/siteContentDefaults.js'
 import {
   getCustomOrderMessage,
   getWhatsAppUrl,
@@ -26,6 +27,7 @@ function WhatsAppIcon() {
 
 export default function Footer() {
   const { navigate, siteSettings } = useStore()
+  const content = { ...DEFAULT_SITE_CONTENT, ...(siteSettings?.content || {}) }
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
 
@@ -62,12 +64,8 @@ export default function Footer() {
             </span>
             <span className="footer-brand-wordmark">Niharika Badri</span>
           </a>
-          <h3 className="footer-heading">About The Brand</h3>
-          <p className="footer-about-text">
-            Wearable stories, crafted in India. Label by Niharika Badri creates limited-edition
-            contemporary designer wear — from Parnika floral sarees and Luminous Tides glow-in-the-dark
-            Chanderi silk to tailored menswear, kidswear, and Kala by Niharika silk scarves.
-          </p>
+          <h3 className="footer-heading">{content.footerAboutHeading}</h3>
+          <p className="footer-about-text">{content.footerAboutText}</p>
           <div className="footer-socials">
             <a
               href={siteSettings.instagramUrl}
@@ -148,10 +146,8 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="footer-heading">Newsletter</h3>
-          <p className="footer-newsletter-copy">
-            Subscribe to receive updates, private trunk show invites, and access to new edits.
-          </p>
+          <h3 className="footer-heading">{content.footerNewsletterHeading}</h3>
+          <p className="footer-newsletter-copy">{content.footerNewsletterText}</p>
           <form className="footer-newsletter-form" onSubmit={handleSubscribe}>
             <input
               type="email"
@@ -183,7 +179,7 @@ export default function Footer() {
           className="footer-copyright"
           onClick={(e) => handleLink(e, '/')}
         >
-          © Niharika Badri
+          {content.footerCopyright}
         </a>
         <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
           <a
@@ -194,7 +190,7 @@ export default function Footer() {
           >
             Admin
           </a>
-          <span className="footer-copyright">Handcrafted &amp; Made To Order</span>
+          <span className="footer-copyright">{content.footerTagline}</span>
         </div>
       </div>
     </footer>

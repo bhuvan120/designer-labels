@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useStore } from '../context/StoreContext.jsx'
+import { DEFAULT_SITE_CONTENT } from '../data/siteContentDefaults.js'
 import { getCustomOrderMessage, getWhatsAppUrl } from '../utils/whatsapp.js'
 
 const initialInputs = { name: '', email: '', project: '', sample: null }
@@ -17,6 +19,8 @@ function validate(inputs) {
 }
 
 export default function JoinSection() {
+  const { siteSettings } = useStore()
+  const content = { ...DEFAULT_SITE_CONTENT, ...(siteSettings?.content || {}) }
   const [inputs, setInputs] = useState(initialInputs)
   const [errors, setErrors] = useState({})
   const [submitted, setSubmitted] = useState(false)
@@ -48,13 +52,10 @@ export default function JoinSection() {
       <div className="contact-grid">
         <div className="contact-info-block">
           <p className="section-subheading" style={{ marginBottom: '-10px' }}>
-            Bespoke Commissions
+            {content.contactCustomSubheading}
           </p>
-          <h2 className="section-title">Request A Custom Design</h2>
-          <p style={{ color: 'var(--text-color-light)' }}>
-            Share your occasion, silhouette inspiration, or reference image. Niharika collaborates
-            one-on-one on custom outfits, fabric selection, and sizing.
-          </p>
+          <h2 className="section-title">{content.contactCustomTitle}</h2>
+          <p style={{ color: 'var(--text-color-light)' }}>{content.contactCustomText}</p>
           <div className="contact-detail-list">
             <div className="contact-detail-item">• Product purchase inquiries</div>
             <div className="contact-detail-item">• Custom outfit commissions</div>
@@ -63,7 +64,7 @@ export default function JoinSection() {
           <div>
             <a
               className="btn btn-primary"
-              href={getWhatsAppUrl(getCustomOrderMessage())}
+              href={getWhatsAppUrl(getCustomOrderMessage(), siteSettings.whatsappNumber)}
               target="_blank"
               rel="noreferrer"
             >

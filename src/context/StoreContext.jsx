@@ -1,5 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import defaultDesigns from '../data/designs.js'
+import {
+  DEFAULT_EDITORIAL_TILES,
+  DEFAULT_HERO_SLIDES,
+  DEFAULT_LOOKBOOK_ITEMS,
+  DEFAULT_SITE_CONTENT,
+} from '../data/siteContentDefaults.js'
 import { isFirebaseConfigured } from '../lib/firebase.js'
 import {
   deleteProductFromCloud,
@@ -47,6 +53,10 @@ export const DEFAULT_SITE_SETTINGS = {
   whatsappDisplay: WHATSAPP_DISPLAY,
   instagramHandle: INSTAGRAM_HANDLE,
   instagramUrl: INSTAGRAM_URL,
+  content: DEFAULT_SITE_CONTENT,
+  heroSlides: DEFAULT_HERO_SLIDES,
+  editorialTiles: DEFAULT_EDITORIAL_TILES,
+  lookbookItems: DEFAULT_LOOKBOOK_ITEMS,
   adminPasscode: DEFAULT_ADMIN_PASSCODE,
 }
 
@@ -81,10 +91,26 @@ function loadInitialSettings() {
     return {
       ...DEFAULT_SITE_SETTINGS,
       ...parsed,
+      content: {
+        ...DEFAULT_SITE_CONTENT,
+        ...(parsed?.content || {}),
+      },
       announcements:
         Array.isArray(parsed?.announcements) && parsed.announcements.length > 0
           ? parsed.announcements
           : DEFAULT_SITE_SETTINGS.announcements,
+      heroSlides:
+        Array.isArray(parsed?.heroSlides) && parsed.heroSlides.length > 0
+          ? parsed.heroSlides
+          : DEFAULT_HERO_SLIDES,
+      editorialTiles:
+        Array.isArray(parsed?.editorialTiles) && parsed.editorialTiles.length > 0
+          ? parsed.editorialTiles
+          : DEFAULT_EDITORIAL_TILES,
+      lookbookItems:
+        Array.isArray(parsed?.lookbookItems) && parsed.lookbookItems.length > 0
+          ? parsed.lookbookItems
+          : DEFAULT_LOOKBOOK_ITEMS,
     }
   } catch {
     return DEFAULT_SITE_SETTINGS
@@ -150,11 +176,31 @@ export function StoreProvider({ children }) {
           setSiteSettings((current) => ({
             ...current,
             ...cloudSettings,
+            content: {
+              ...DEFAULT_SITE_CONTENT,
+              ...(current.content || {}),
+              ...(cloudSettings.content || {}),
+            },
             announcements:
               Array.isArray(cloudSettings.announcements) &&
               cloudSettings.announcements.length > 0
                 ? cloudSettings.announcements
                 : current.announcements,
+            heroSlides:
+              Array.isArray(cloudSettings.heroSlides) &&
+              cloudSettings.heroSlides.length > 0
+                ? cloudSettings.heroSlides
+                : current.heroSlides,
+            editorialTiles:
+              Array.isArray(cloudSettings.editorialTiles) &&
+              cloudSettings.editorialTiles.length > 0
+                ? cloudSettings.editorialTiles
+                : current.editorialTiles,
+            lookbookItems:
+              Array.isArray(cloudSettings.lookbookItems) &&
+              cloudSettings.lookbookItems.length > 0
+                ? cloudSettings.lookbookItems
+                : current.lookbookItems,
           }))
         }
       },

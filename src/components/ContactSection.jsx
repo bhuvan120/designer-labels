@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import { useStore } from '../context/StoreContext.jsx'
+import { DEFAULT_SITE_CONTENT } from '../data/siteContentDefaults.js'
 import {
-  INSTAGRAM_HANDLE,
-  INSTAGRAM_URL,
-  WHATSAPP_DISPLAY,
   getCustomOrderMessage,
   getWhatsAppUrl,
 } from '../utils/whatsapp.js'
@@ -22,6 +21,8 @@ function validate(values) {
 }
 
 export default function ContactSection() {
+  const { siteSettings } = useStore()
+  const content = { ...DEFAULT_SITE_CONTENT, ...(siteSettings?.content || {}) }
   const [fields, setFields] = useState(initialFields)
   const [errors, setErrors] = useState({})
   const [submitted, setSubmitted] = useState(false)
@@ -47,29 +48,26 @@ export default function ContactSection() {
     <section id="contact" className="contact-grid">
       <div className="contact-info-block">
         <p className="section-subheading" style={{ marginBottom: '-10px' }}>
-          Inquiries
+          {content.contactInfoSubheading}
         </p>
-        <h2 className="section-title">Connect With Niharika</h2>
-        <p style={{ color: 'var(--text-color-light)' }}>
-          Reach out for pricing, ready-to-order pieces, custom colourways, styling requests, or
-          collaborations.
-        </p>
+        <h2 className="section-title">{content.contactInfoTitle}</h2>
+        <p style={{ color: 'var(--text-color-light)' }}>{content.contactInfoText}</p>
 
         <div className="contact-detail-list">
           <div className="contact-detail-item">
             <strong style={{ minWidth: '92px' }}>WhatsApp</strong>
             <a
-              href={getWhatsAppUrl(getCustomOrderMessage())}
+              href={getWhatsAppUrl(getCustomOrderMessage(), siteSettings.whatsappNumber)}
               target="_blank"
               rel="noreferrer"
             >
-              {WHATSAPP_DISPLAY}
+              {siteSettings.whatsappDisplay}
             </a>
           </div>
           <div className="contact-detail-item">
             <strong style={{ minWidth: '92px' }}>Instagram</strong>
-            <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
-              {INSTAGRAM_HANDLE}
+            <a href={siteSettings.instagramUrl} target="_blank" rel="noreferrer">
+              {siteSettings.instagramHandle}
             </a>
           </div>
           <div className="contact-detail-item">
@@ -80,7 +78,7 @@ export default function ContactSection() {
 
         <div>
           <a
-            href={getWhatsAppUrl(getCustomOrderMessage())}
+            href={getWhatsAppUrl(getCustomOrderMessage(), siteSettings.whatsappNumber)}
             target="_blank"
             rel="noreferrer"
             className="btn btn-outline-dark"

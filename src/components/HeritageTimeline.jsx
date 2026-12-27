@@ -1,19 +1,23 @@
 import { useState } from 'react'
 import { collectionsTimeline } from '../data/designs.js'
+import { DEFAULT_SITE_CONTENT } from '../data/siteContentDefaults.js'
 import { useStore } from '../context/StoreContext.jsx'
+import { resolveProductHref } from '../utils/productLinks.js'
 
 export default function HeritageTimeline() {
-  const { navigate } = useStore()
+  const { navigate, siteSettings, catalog } = useStore()
+  const content = { ...DEFAULT_SITE_CONTENT, ...(siteSettings?.content || {}) }
   const [activeKey, setActiveKey] = useState(collectionsTimeline[0].key)
   const active =
     collectionsTimeline.find((item) => item.key === activeKey) ||
     collectionsTimeline[0]
+  const targetHref = resolveProductHref(active.href, catalog)
 
   return (
     <section className="page-section page-section--bordered" aria-label="Collections heritage">
       <div className="section-inner">
         <div className="section-header-center">
-          <h2 className="section-title">Collections</h2>
+          <h2 className="section-title">{content.collectionsTitle}</h2>
         </div>
 
         <div className="timeline-split">
@@ -26,14 +30,14 @@ export default function HeritageTimeline() {
             <p className="timeline-description">{active.description}</p>
             <div>
               <a
-                href={active.href}
+                href={targetHref}
                 className="text-link-underline"
                 onClick={(e) => {
                   e.preventDefault()
-                  navigate(active.href)
+                  navigate(targetHref)
                 }}
               >
-                Explore Piece
+                {content.collectionsCta}
               </a>
             </div>
           </div>
