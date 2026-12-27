@@ -1277,11 +1277,11 @@ textarea:focus-visible {
 
 .product-card-price {
   font-family: var(--heading-font);
-  font-size: 13px;
-  font-weight: 400;
-  letter-spacing: 0.18em;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-color-light);
+  color: var(--heading-color);
 }
 
 .product-card-tag {
@@ -2012,10 +2012,11 @@ textarea:focus-visible {
 
 .pdp-price {
   font-family: var(--heading-font);
-  font-size: 18px;
-  letter-spacing: 0.18em;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--text-color-light);
+  color: var(--heading-color);
 }
 
 .pdp-tax-note {

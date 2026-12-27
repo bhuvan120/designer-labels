@@ -87,7 +87,8 @@ export default function CartDrawer() {
                       {item.title}
                     </a>
                     <p className="bag-item-meta">
-                      Size: {item.size} · {item.price}
+                      Size: {item.size} ·{' '}
+                      <strong style={{ color: 'var(--heading-color)' }}>{item.price}</strong>
                     </p>
                     {item.measurements && (
                       <p className="bag-item-notes">Notes: {item.measurements}</p>
