@@ -3456,3 +3456,50 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.admin-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--heading-font);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border: 1px solid var(--border-color);
+}
+
+.admin-sync-badge.is-live {
+  background: #e6f2e2;
+  border-color: #9ec092;
+  color: #2c6709;
+}
+
+.admin-sync-badge.is-local {
+  background: var(--light-background);
+  border-color: var(--border-color);
+  color: var(--text-color-light);
+}
+
+.admin-notice-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 18px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border-color);
+  background: var(--light-background);
+  font-size: 15px;
+  color: var(--text-color);
+}
+
+.admin-notice-banner code {
+  color: var(--heading-color);
+  background: #ffffff;
+  padding: 1px 5px;
+  border: 1px solid var(--border-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+}

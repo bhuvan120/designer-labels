@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react'
 import { filterColors, sizeOptions } from '../data/designs.js'
+import { isFirebaseConfigured, isFirebaseStorageEnabled } from '../lib/firebase.js'
+import {
+  deleteImageFromStorageByUrl,
+  uploadProductImageToStorage,
+} from '../lib/firebaseService.js'
 import { readAndCompressImage } from '../utils/imageUpload.js'
 
 const CATEGORY_OPTIONS = [
@@ -90,6 +95,7 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
   const [draft, setDraft] = useState(() => buildInitialDraft(product))
   const [photoUrlInput, setPhotoUrlInput] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [error, setError] = useState('')
   const fileInputRef = useRef(null)
@@ -135,12 +141,17 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
     setUploading(true)
     setError('')
     try {
-      const compressed = await Promise.all(
-        files.map((file) => readAndCompressImage(file)),
+      const targetKey = draft.id || slugify(draft.title) || 'uploads'
+      const uploadedUrls = await Promise.all(
+        files.map((file) =>
+          isFirebaseStorageEnabled
+            ? uploadProductImageToStorage(file, targetKey)
+            : readAndCompressImage(file, { maxDimension: 860, quality: 0.78 }),
+        ),
       )
-      addImagesToGallery(compressed)
+      addImagesToGallery(uploadedUrls)
     } catch (err) {
-      setError(err.message || 'Failed to process selected image(s).')
+      setError(err.message || 'Failed to upload selected image(s).')
     } finally {
       setUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -155,9 +166,15 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
     setUploading(true)
     setError('')
     try {
-      const newUrl = await readAndCompressImage(file)
+      const targetKey = draft.id || slugify(draft.title) || 'uploads'
+      const newUrl = isFirebaseStorageEnabled
+        ? await uploadProductImageToStorage(file, targetKey)
+        : await readAndCompressImage(file, { maxDimension: 860, quality: 0.78 })
+      const oldUrl = draft.gallery[targetIdx]
+      if (isFirebaseStorageEnabled && oldUrl && oldUrl !== newUrl) {
+        deleteImageFromStorageByUrl(oldUrl)
+      }
       setDraft((current) => {
-        const oldUrl = current.gallery[targetIdx]
         const gallery = current.gallery.map((url, idx) =>
           idx === targetIdx ? newUrl : url,
         )
@@ -185,8 +202,11 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
   }
 
   const handleRemovePhoto = (index) => {
+    const removed = draft.gallery[index]
+    if (isFirebaseStorageEnabled && removed) {
+      deleteImageFromStorageByUrl(removed)
+    }
     setDraft((current) => {
-      const removed = current.gallery[index]
       const gallery = current.gallery.filter((_, idx) => idx !== index)
       const image = current.image === removed ? gallery[0] || '' : current.image
       const altImage =
@@ -208,7 +228,7 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
     })
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     const title = draft.title.trim()
     if (!title) {
@@ -233,21 +253,29 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
         ? draft.altImage
         : draft.gallery.find((url) => url !== primaryImage) || primaryImage
 
-    onSave({
-      ...draft,
-      id: finalId,
-      title,
-      price: draft.price.trim() || 'Price on request',
-      sku: draft.sku.trim(),
-      collection: draft.collection.trim(),
-      material: draft.material.trim(),
-      components: draft.components.trim(),
-      care: draft.care.trim(),
-      shortDescription: draft.shortDescription.trim(),
-      fullDescription: draft.fullDescription.trim() || draft.shortDescription.trim(),
-      image: primaryImage,
-      altImage: hoverImage,
-    })
+    setSaving(true)
+    setError('')
+    try {
+      await onSave({
+        ...draft,
+        id: finalId,
+        title,
+        price: draft.price.trim() || 'Price on request',
+        sku: draft.sku.trim(),
+        collection: draft.collection.trim(),
+        material: draft.material.trim(),
+        components: draft.components.trim(),
+        care: draft.care.trim(),
+        shortDescription: draft.shortDescription.trim(),
+        fullDescription: draft.fullDescription.trim() || draft.shortDescription.trim(),
+        image: primaryImage,
+        altImage: hoverImage,
+      })
+    } catch (err) {
+      setError(err.message || 'Failed to save changes.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -309,10 +337,18 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
               onChange={(e) => handleFilesSelected(e.target.files)}
             />
             <p className="admin-dropzone-title">
-              {uploading ? 'Compressing & uploading photos...' : 'Click Or Drag & Drop Dress Photos Here'}
+              {uploading
+                ? isFirebaseStorageEnabled
+                  ? 'Uploading photos to Firebase Storage...'
+                  : 'Compressing & preparing photos...'
+                : 'Click Or Drag & Drop Dress Photos Here'}
             </p>
             <p className="admin-dropzone-hint">
-              JPG, PNG, or WebP · Automatically resized &amp; saved directly in browser storage
+              {isFirebaseStorageEnabled
+                ? 'JPG, PNG, or WebP · Uploaded live to Firebase Storage with permanent public URLs'
+                : isFirebaseConfigured
+                  ? 'JPG, PNG, or WebP · Optimized & synced live in Firestore (100% free Spark plan)'
+                  : 'JPG, PNG, or WebP · Local mode (add Firebase .env to sync straight to cloud)'}
             </p>
           </div>
 
@@ -715,8 +751,14 @@ export default function AdminProductEditor({ product, onSave, onCancel }) {
           <button type="button" className="btn btn-secondary" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={uploading}>
-            {isEditing ? 'Save Changes' : 'Publish Piece To Store'}
+          <button type="submit" className="btn btn-primary" disabled={uploading || saving}>
+            {saving
+              ? isFirebaseConfigured
+                ? 'Saving Live...'
+                : 'Saving...'
+              : isEditing
+                ? 'Save Changes'
+                : 'Publish Piece To Store'}
           </button>
         </div>
       </form>

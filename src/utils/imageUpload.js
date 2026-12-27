@@ -1,8 +1,4 @@
-/**
- * Reads an uploaded image File and compresses it into a crisp JPEG Data URL
- * sized cleanly for browser localStorage persistence.
- */
-export function readAndCompressImage(file, { maxDimension = 1000, quality = 0.82 } = {}) {
+function drawCompressedCanvas(file, { maxDimension = 1000, quality = 0.82 } = {}) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith('image/')) {
       reject(new Error('Please select a valid image file (JPG, PNG, or WebP).'))
@@ -37,13 +33,45 @@ export function readAndCompressImage(file, { maxDimension = 1000, quality = 0.82
         ctx.fillStyle = '#ffffff'
         ctx.fillRect(0, 0, width, height)
         ctx.drawImage(img, 0, 0, width, height)
-
-        const dataUrl = canvas.toDataURL('image/jpeg', quality)
-        resolve(dataUrl)
+        resolve({ canvas, quality })
       }
       img.src = reader.result
     }
     reader.readAsDataURL(file)
+  })
+}
+
+/**
+ * Compresses an image File into a JPEG Data URL (for local fallback mode).
+ */
+export async function readAndCompressImage(file, options = {}) {
+  const { canvas, quality } = await drawCompressedCanvas(file, {
+    maxDimension: options.maxDimension ?? 1000,
+    quality: options.quality ?? 0.82,
+  })
+  return canvas.toDataURL('image/jpeg', quality)
+}
+
+/**
+ * Compresses an image File into a JPEG Blob (for Firebase Storage uploads).
+ */
+export async function compressImageToBlob(file, options = {}) {
+  const { canvas, quality } = await drawCompressedCanvas(file, {
+    maxDimension: options.maxDimension ?? 1400,
+    quality: options.quality ?? 0.86,
+  })
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Could not encode compressed image.'))
+          return
+        }
+        resolve(blob)
+      },
+      'image/jpeg',
+      quality,
+    )
   })
 }
 

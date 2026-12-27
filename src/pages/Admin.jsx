@@ -1,22 +1,34 @@
 import { useMemo, useRef, useState } from 'react'
 import AdminProductEditor from '../components/AdminProductEditor.jsx'
 import { DEFAULT_ADMIN_PASSCODE, useStore } from '../context/StoreContext.jsx'
+import { isFirebaseConfigured } from '../lib/firebase.js'
 import { estimateStorageUsageKB } from '../utils/imageUpload.js'
 
 const CATEGORY_TABS = ['All', 'Sarees', 'Womenswear', 'Menswear', 'Kidswear', 'Accessories', 'Design Details']
 
 function AdminLoginView({ onLogin }) {
+  const [email, setEmail] = useState('')
   const [passcode, setPasscode] = useState('')
   const [remember, setRemember] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    if (!onLogin(passcode, remember)) {
-      setError('Incorrect passcode. Please try again.')
-      return
-    }
+    setSubmitting(true)
     setError('')
+    try {
+      const ok = isFirebaseConfigured
+        ? await onLogin({ email, password: passcode }, remember)
+        : await onLogin(passcode, remember)
+      if (!ok) {
+        setError('Incorrect credentials. Please try again.')
+      }
+    } catch (err) {
+      setError(err.message || 'Sign in failed. Please check your credentials.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -28,18 +40,38 @@ function AdminLoginView({ onLogin }) {
           className="admin-login-logo"
         />
         <p className="section-subheading" style={{ marginBottom: '6px' }}>
-          Atelier Management
+          {isFirebaseConfigured ? 'Firebase Live Sync' : 'Local Preview Mode'}
         </p>
         <h1 className="section-title" style={{ fontSize: '22px', marginBottom: '10px' }}>
           Admin Dashboard
         </h1>
         <p className="admin-login-copy">
-          Sign in to update dress details, pricing, available sizes, photos, and storefront banners.
+          {isFirebaseConfigured
+            ? 'Sign in with your Firebase Admin account to publish live updates to every visitor.'
+            : 'Sign in to update dress details, pricing, sizes, and photos. Add Firebase .env to enable live cloud sync.'}
         </p>
 
         <form className="admin-login-form" onSubmit={handleSubmit}>
+          {isFirebaseConfigured && (
+            <label className="form-field" style={{ textAlign: 'left' }}>
+              <span>Admin Email</span>
+              <input
+                type="email"
+                className="form-input"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setError('')
+                }}
+                placeholder="admin@yourdomain.com"
+                required
+                autoFocus
+              />
+            </label>
+          )}
+
           <label className="form-field" style={{ textAlign: 'left' }}>
-            <span>Admin Passcode</span>
+            <span>{isFirebaseConfigured ? 'Password' : 'Admin Passcode'}</span>
             <input
               type="password"
               className="form-input"
@@ -48,31 +80,44 @@ function AdminLoginView({ onLogin }) {
                 setPasscode(e.target.value)
                 setError('')
               }}
-              placeholder="Enter passcode"
-              autoFocus
+              placeholder={isFirebaseConfigured ? 'Enter password' : 'Enter passcode'}
+              required
+              autoFocus={!isFirebaseConfigured}
             />
           </label>
 
-          <label className="filter-checkbox-label" style={{ fontSize: '15px' }}>
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-            />
-            <span>Keep me signed in on this browser</span>
-          </label>
+          {!isFirebaseConfigured && (
+            <label className="filter-checkbox-label" style={{ fontSize: '15px' }}>
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              <span>Keep me signed in on this browser</span>
+            </label>
+          )}
 
           {error && <p className="admin-error-banner">{error}</p>}
 
-          <button type="submit" className="btn btn-primary btn-full">
-            Sign In To Dashboard
+          <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+            {submitting ? 'Signing In...' : 'Sign In To Dashboard'}
           </button>
         </form>
 
-        {/* <p className="admin-login-hint">
-          Default passcode: <code>{DEFAULT_ADMIN_PASSCODE}</code> (you can change this inside
-          Settings). Changes save locally in your browser.
-        </p> */}
+        <p className="admin-login-hint">
+          {isFirebaseConfigured ? (
+            <>
+              Protected by <strong>Firebase Authentication</strong>. Create your admin user in
+              Firebase Console → Authentication → Users.
+            </>
+          ) : (
+            <>
+              Default local passcode: <code>{DEFAULT_ADMIN_PASSCODE}</code>. To sync edits live
+              for all visitors, follow <code>FIREBASE_SETUP.md</code> and add your <code>.env</code>{' '}
+              keys.
+            </>
+          )}
+        </p>
       </div>
     </section>
   )
@@ -82,7 +127,9 @@ function StoreSettingsTab() {
   const {
     catalog,
     siteSettings,
+    cloudHasData,
     updateSettings,
+    seedDefaultsToCloud,
     importCatalogData,
     resetCatalog,
   } = useStore()
@@ -93,10 +140,18 @@ function StoreSettingsTab() {
   const [instagramHandle, setInstagramHandle] = useState(siteSettings.instagramHandle)
   const [instagramUrl, setInstagramUrl] = useState(siteSettings.instagramUrl)
   const [newPasscode, setNewPasscode] = useState('')
+  const [busy, setBusy] = useState(false)
   const [savedMsg, setSavedMsg] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
   const importRef = useRef(null)
 
-  const handleSaveSettings = (event) => {
+  const showSuccess = (text) => {
+    setSavedMsg(text)
+    setErrorMsg('')
+    window.setTimeout(() => setSavedMsg(''), 3500)
+  }
+
+  const handleSaveSettings = async (event) => {
     event.preventDefault()
     const cleanAnnouncements = announcements.filter((a) => a.text.trim())
     const updates = {
@@ -106,13 +161,36 @@ function StoreSettingsTab() {
       instagramHandle: instagramHandle.trim() || siteSettings.instagramHandle,
       instagramUrl: instagramUrl.trim() || siteSettings.instagramUrl,
     }
-    if (newPasscode.trim().length >= 4) {
+    if (!isFirebaseConfigured && newPasscode.trim().length >= 4) {
       updates.adminPasscode = newPasscode.trim()
     }
-    updateSettings(updates)
-    setNewPasscode('')
-    setSavedMsg('Storefront settings saved successfully.')
-    window.setTimeout(() => setSavedMsg(''), 3000)
+    setBusy(true)
+    try {
+      await updateSettings(updates)
+      setNewPasscode('')
+      showSuccess(
+        isFirebaseConfigured
+          ? 'Storefront settings saved live to Firebase.'
+          : 'Storefront settings saved locally.',
+      )
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not save settings.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleSeedCloud = async () => {
+    setBusy(true)
+    setErrorMsg('')
+    try {
+      await seedDefaultsToCloud()
+      showSuccess('All current products & settings synced to Firestore!')
+    } catch (err) {
+      setErrorMsg(err.message || 'Could not seed Firestore.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleExport = () => {
@@ -137,32 +215,70 @@ function StoreSettingsTab() {
   const handleImport = async (event) => {
     const file = event.target.files?.[0]
     if (!file) return
+    setBusy(true)
     try {
       const text = await file.text()
       const parsed = JSON.parse(text)
-      importCatalogData(parsed)
-      setSavedMsg('Catalog backup imported successfully.')
-      window.setTimeout(() => setSavedMsg(''), 3000)
-    } catch {
-      setSavedMsg('Invalid JSON backup file.')
+      await importCatalogData(parsed)
+      showSuccess(
+        isFirebaseConfigured
+          ? 'Catalog backup imported live to Firebase.'
+          : 'Catalog backup imported locally.',
+      )
+    } catch (err) {
+      setErrorMsg(err.message || 'Invalid JSON backup file.')
     } finally {
+      setBusy(false)
       if (importRef.current) importRef.current.value = ''
     }
   }
 
-  const handleReset = () => {
+  const handleReset = async () => {
     const confirmed = window.confirm(
       'Reset all products, uploaded photos, and settings back to the original defaults?',
     )
     if (!confirmed) return
-    resetCatalog()
-    setSavedMsg('Catalog reset to original defaults.')
-    window.setTimeout(() => setSavedMsg(''), 3000)
+    setBusy(true)
+    try {
+      await resetCatalog()
+      showSuccess('Catalog reset to original defaults.')
+    } catch (err) {
+      setErrorMsg(err.message || 'Reset failed.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <div className="admin-editor-form">
       {savedMsg && <p className="form-success">{savedMsg}</p>}
+      {errorMsg && <p className="admin-error-banner">{errorMsg}</p>}
+
+      {isFirebaseConfigured && (
+        <div className="admin-card" style={{ background: 'var(--light-background)' }}>
+          <div className="admin-card-head">
+            <h3 className="admin-card-title">Firebase Live Sync</h3>
+            <span className="admin-pill is-burgundy">
+              {cloudHasData ? 'Synced Live' : 'Ready To Seed'}
+            </span>
+          </div>
+          <p style={{ color: 'var(--text-color)', fontSize: '16px' }}>
+            {cloudHasData
+              ? 'Your Firestore database is live and syncing changes automatically to every visitor on every device.'
+              : 'Your Firebase project is connected! Click below once to upload all 22 existing pieces and storefront settings into Firestore.'}
+          </p>
+          <div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={handleSeedCloud}
+            >
+              {busy ? 'Syncing...' : 'Seed Default Catalog To Cloud'}
+            </button>
+          </div>
+        </div>
+      )}
 
       <form className="admin-card" onSubmit={handleSaveSettings}>
         <div className="admin-card-head">
@@ -262,24 +378,28 @@ function StoreSettingsTab() {
           </label>
         </div>
 
-        <div className="admin-card-head" style={{ marginTop: '30px' }}>
-          <h3 className="admin-card-title">Admin Passcode</h3>
-        </div>
+        {!isFirebaseConfigured && (
+          <>
+            <div className="admin-card-head" style={{ marginTop: '30px' }}>
+              <h3 className="admin-card-title">Local Admin Passcode</h3>
+            </div>
 
-        <label className="form-field" style={{ maxWidth: '340px' }}>
-          <span>New Passcode (optional, min 4 characters)</span>
-          <input
-            type="password"
-            className="form-input"
-            value={newPasscode}
-            onChange={(e) => setNewPasscode(e.target.value)}
-            placeholder="Leave blank to keep current"
-          />
-        </label>
+            <label className="form-field" style={{ maxWidth: '340px' }}>
+              <span>New Passcode (optional, min 4 characters)</span>
+              <input
+                type="password"
+                className="form-input"
+                value={newPasscode}
+                onChange={(e) => setNewPasscode(e.target.value)}
+                placeholder="Leave blank to keep current"
+              />
+            </label>
+          </>
+        )}
 
         <div style={{ marginTop: '24px' }}>
-          <button type="submit" className="btn btn-primary">
-            Save Storefront Settings
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Saving...' : 'Save Storefront Settings'}
           </button>
         </div>
       </form>
@@ -289,9 +409,9 @@ function StoreSettingsTab() {
           <h3 className="admin-card-title">Backup, Export &amp; Reset</h3>
         </div>
         <p style={{ color: 'var(--text-color-light)', fontSize: '16px', marginBottom: '20px' }}>
-          Because this website currently runs without a backend database, edits and uploaded photos
-          are saved in this browser&apos;s local storage. Export a JSON backup anytime to move
-          updates across devices or commit them permanently into the codebase.
+          {isFirebaseConfigured
+            ? 'Export a JSON snapshot of your live Firestore catalog anytime for safekeeping, or restore from an earlier backup.'
+            : 'Currently running in local preview mode. Follow FIREBASE_SETUP.md to connect Firebase for real-time global updates across all visitors.'}
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
@@ -301,6 +421,7 @@ function StoreSettingsTab() {
           <button
             type="button"
             className="btn btn-secondary"
+            disabled={busy}
             onClick={() => importRef.current?.click()}
           >
             Import Backup JSON
@@ -315,6 +436,7 @@ function StoreSettingsTab() {
           <button
             type="button"
             className="btn btn-secondary"
+            disabled={busy}
             style={{ color: 'var(--error-text)', borderColor: '#e4c4c4' }}
             onClick={handleReset}
           >
@@ -330,6 +452,10 @@ export default function Admin() {
   const {
     catalog,
     adminAuthed,
+    adminUser,
+    authLoading,
+    cloudHasData,
+    cloudError,
     storageWarning,
     loginAdmin,
     logoutAdmin,
@@ -337,6 +463,7 @@ export default function Admin() {
     updateProduct,
     deleteProduct,
     duplicateProduct,
+    seedDefaultsToCloud,
     navigate,
   } = useStore()
 
@@ -345,11 +472,13 @@ export default function Admin() {
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [editorMode, setEditorMode] = useState(null) // null | 'new' | product object
   const [toast, setToast] = useState('')
+  const [errorBanner, setErrorBanner] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
 
   const flashToast = (message) => {
     setToast(message)
-    window.setTimeout(() => setToast(''), 3000)
+    setErrorBanner('')
+    window.setTimeout(() => setToast(''), 3200)
   }
 
   const filteredCatalog = useMemo(() => {
@@ -386,19 +515,44 @@ export default function Admin() {
     }
   }, [catalog])
 
+  if (authLoading) {
+    return (
+      <section className="admin-login-section">
+        <p className="section-subheading">Checking Admin Session...</p>
+      </section>
+    )
+  }
+
   if (!adminAuthed) {
     return <AdminLoginView onLogin={loginAdmin} />
   }
 
-  const handleSaveEditor = (savedProduct) => {
+  const handleSaveEditor = async (savedProduct) => {
     if (editorMode === 'new') {
-      addProduct(savedProduct)
-      flashToast(`Added "${savedProduct.title}" to catalog.`)
+      await addProduct(savedProduct)
+      flashToast(
+        isFirebaseConfigured
+          ? `Published "${savedProduct.title}" live to Firebase.`
+          : `Added "${savedProduct.title}" locally.`,
+      )
     } else {
-      updateProduct(savedProduct.id, savedProduct)
-      flashToast(`Updated "${savedProduct.title}".`)
+      await updateProduct(savedProduct.id, savedProduct)
+      flashToast(
+        isFirebaseConfigured
+          ? `Updated "${savedProduct.title}" live for all visitors.`
+          : `Updated "${savedProduct.title}" locally.`,
+      )
     }
     setEditorMode(null)
+  }
+
+  const runAction = async (fn, successText) => {
+    try {
+      await fn()
+      flashToast(successText)
+    } catch (err) {
+      setErrorBanner(err.message || 'Action failed. Check Firebase rules/connection.')
+    }
   }
 
   return (
@@ -406,12 +560,18 @@ export default function Admin() {
       {/* Top Bar */}
       <div className="admin-header-bar">
         <div>
-          <p className="section-subheading" style={{ marginBottom: '4px' }}>
-            Niharika Badri Atelier
+          <p className="section-subheading" style={{ marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span>Niharika Badri Atelier</span>
+            <span className={`admin-sync-badge ${isFirebaseConfigured ? 'is-live' : 'is-local'}`}>
+              {isFirebaseConfigured ? 'Live · Firebase' : 'Local Only · Setup Firebase'}
+            </span>
           </p>
           <h1 className="section-title" style={{ fontSize: '24px' }}>
             Admin Dashboard
           </h1>
+          {adminUser?.email && (
+            <p className="admin-row-sub">Signed in as {adminUser.email}</p>
+          )}
         </div>
 
         <div className="admin-header-actions">
@@ -456,7 +616,38 @@ export default function Admin() {
         </button>
       </div>
 
-      {storageWarning && <p className="admin-error-banner">{storageWarning}</p>}
+      {!isFirebaseConfigured && (
+        <div className="admin-notice-banner">
+          <span>
+            <strong>Local preview mode:</strong> Changes currently save only in this browser. Add
+            your Firebase keys in <code>.env</code> (see <code>FIREBASE_SETUP.md</code>) so every
+            update syncs live to all visitors.
+          </span>
+        </div>
+      )}
+
+      {isFirebaseConfigured && !cloudHasData && !cloudError && (
+        <div className="admin-notice-banner">
+          <span>
+            Your Firestore database is empty. Click to upload your current 22 pieces &amp; settings
+            so you can edit them live.
+          </span>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ padding: '9px 18px', fontSize: '12px' }}
+            onClick={() =>
+              runAction(seedDefaultsToCloud, 'Seeded all 22 pieces into Firestore!')
+            }
+          >
+            Seed Catalog To Cloud
+          </button>
+        </div>
+      )}
+
+      {(cloudError || storageWarning || errorBanner) && (
+        <p className="admin-error-banner">{errorBanner || cloudError || storageWarning}</p>
+      )}
       {toast && <p className="form-success" style={{ marginBottom: '20px' }}>{toast}</p>}
 
       {activeTab === 'settings' ? (
@@ -490,8 +681,12 @@ export default function Admin() {
               <strong className="admin-stat-value">{stats.totalPhotos}</strong>
             </div>
             <div className="admin-stat-box">
-              <span className="admin-stat-label">Local Storage</span>
-              <strong className="admin-stat-value">{stats.storageKB} KB</strong>
+              <span className="admin-stat-label">
+                {isFirebaseConfigured ? 'Sync Mode' : 'Local Storage'}
+              </span>
+              <strong className="admin-stat-value" style={{ fontSize: isFirebaseConfigured ? '18px' : '26px' }}>
+                {isFirebaseConfigured ? 'Cloud Live' : `${stats.storageKB} KB`}
+              </strong>
             </div>
           </div>
 
@@ -572,14 +767,24 @@ export default function Admin() {
                         <button
                           type="button"
                           className={`admin-pill-btn ${item.featured ? 'is-on' : ''}`}
-                          onClick={() => updateProduct(item.id, { featured: !item.featured })}
+                          onClick={() =>
+                            runAction(
+                              () => updateProduct(item.id, { featured: !item.featured }),
+                              `Updated "${item.title}" visibility.`,
+                            )
+                          }
                         >
                           {item.featured ? '✓ Featured' : 'Featured'}
                         </button>
                         <button
                           type="button"
                           className={`admin-pill-btn ${item.isNew ? 'is-on' : ''}`}
-                          onClick={() => updateProduct(item.id, { isNew: !item.isNew })}
+                          onClick={() =>
+                            runAction(
+                              () => updateProduct(item.id, { isNew: !item.isNew }),
+                              `Updated "${item.title}" visibility.`,
+                            )
+                          }
                         >
                           {item.isNew ? '✓ New' : 'New'}
                         </button>
@@ -610,10 +815,12 @@ export default function Admin() {
                         <button
                           type="button"
                           className="admin-mini-btn"
-                          onClick={() => {
-                            duplicateProduct(item.id)
-                            flashToast(`Duplicated "${item.title}".`)
-                          }}
+                          onClick={() =>
+                            runAction(
+                              () => duplicateProduct(item.id),
+                              `Duplicated "${item.title}".`,
+                            )
+                          }
                         >
                           Copy
                         </button>
@@ -622,11 +829,12 @@ export default function Admin() {
                             <button
                               type="button"
                               className="admin-mini-btn is-danger-solid"
-                              onClick={() => {
-                                deleteProduct(item.id)
-                                setConfirmDeleteId(null)
-                                flashToast(`Deleted "${item.title}".`)
-                              }}
+                              onClick={() =>
+                                runAction(async () => {
+                                  await deleteProduct(item.id)
+                                  setConfirmDeleteId(null)
+                                }, `Deleted "${item.title}".`)
+                              }
                             >
                               Confirm
                             </button>

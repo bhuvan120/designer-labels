@@ -1,5 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import defaultDesigns from '../data/designs.js'
+import { isFirebaseConfigured } from '../lib/firebase.js'
+import {
+  deleteProductFromCloud,
+  isAuthorizedAdminEmail,
+  saveProductToCloud,
+  saveSettingsToCloud,
+  seedCatalogToCloud,
+  signInAdminWithFirebase,
+  signOutAdminFromFirebase,
+  subscribeToAuth,
+  subscribeToCatalog,
+  subscribeToSettings,
+} from '../lib/firebaseService.js'
 import {
   INSTAGRAM_HANDLE,
   INSTAGRAM_URL,
@@ -48,6 +61,7 @@ function loadInitialBag() {
 }
 
 function loadInitialCatalog() {
+  if (isFirebaseConfigured) return defaultDesigns
   try {
     const raw = window.localStorage.getItem(CATALOG_STORAGE_KEY)
     if (!raw) return defaultDesigns
@@ -59,6 +73,7 @@ function loadInitialCatalog() {
 }
 
 function loadInitialSettings() {
+  if (isFirebaseConfigured) return DEFAULT_SITE_SETTINGS
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY)
     if (!raw) return DEFAULT_SITE_SETTINGS
@@ -77,6 +92,7 @@ function loadInitialSettings() {
 }
 
 function loadInitialAdminSession() {
+  if (isFirebaseConfigured) return false
   try {
     return (
       window.sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true' ||
@@ -94,12 +110,74 @@ export function StoreProvider({ children }) {
   })
   const [catalog, setCatalog] = useState(loadInitialCatalog)
   const [siteSettings, setSiteSettings] = useState(loadInitialSettings)
+  const [cloudReady, setCloudReady] = useState(!isFirebaseConfigured)
+  const [cloudHasData, setCloudHasData] = useState(false)
+  const [cloudError, setCloudError] = useState('')
+  const [adminUser, setAdminUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(isFirebaseConfigured)
   const [adminAuthed, setAdminAuthed] = useState(loadInitialAdminSession)
   const [storageWarning, setStorageWarning] = useState('')
   const [bag, setBag] = useState(loadInitialBag)
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [bagOpen, setBagOpen] = useState(false)
+
+  /* ─── Real-Time Firebase Sync ─── */
+  useEffect(() => {
+    if (!isFirebaseConfigured) return undefined
+
+    const unsubCatalog = subscribeToCatalog(
+      (cloudItems) => {
+        if (cloudItems.length > 0) {
+          setCatalog(cloudItems)
+          setCloudHasData(true)
+        } else {
+          setCatalog(defaultDesigns)
+          setCloudHasData(false)
+        }
+        setCloudReady(true)
+        setCloudError('')
+      },
+      (err) => {
+        setCloudError(err?.message || 'Could not sync catalog from Firestore.')
+        setCloudReady(true)
+      },
+    )
+
+    const unsubSettings = subscribeToSettings(
+      (cloudSettings) => {
+        if (cloudSettings) {
+          setSiteSettings((current) => ({
+            ...current,
+            ...cloudSettings,
+            announcements:
+              Array.isArray(cloudSettings.announcements) &&
+              cloudSettings.announcements.length > 0
+                ? cloudSettings.announcements
+                : current.announcements,
+          }))
+        }
+      },
+      () => {},
+    )
+
+    const unsubAuth = subscribeToAuth((user) => {
+      if (user && isAuthorizedAdminEmail(user.email)) {
+        setAdminUser(user)
+        setAdminAuthed(true)
+      } else {
+        setAdminUser(null)
+        setAdminAuthed(false)
+      }
+      setAuthLoading(false)
+    })
+
+    return () => {
+      unsubCatalog()
+      unsubSettings()
+      unsubAuth()
+    }
+  }, [])
 
   useEffect(() => {
     try {
@@ -109,18 +187,20 @@ export function StoreProvider({ children }) {
     }
   }, [bag])
 
-  const persistCatalog = useCallback((nextCatalog) => {
+  const persistLocalCatalog = useCallback((nextCatalog) => {
+    if (isFirebaseConfigured) return
     try {
       window.localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(nextCatalog))
       setStorageWarning('')
     } catch {
       setStorageWarning(
-        'Browser storage is full. Please delete large uploaded photos or export your catalog JSON.',
+        'Browser storage is full. Connect Firebase Storage or export your catalog JSON.',
       )
     }
   }, [])
 
   useEffect(() => {
+    if (isFirebaseConfigured) return
     try {
       window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(siteSettings))
     } catch {
@@ -162,65 +242,97 @@ export function StoreProvider({ children }) {
     window.scrollTo({ top: 0, behavior: 'auto' })
   }, [])
 
-  /* ─── Catalog CRUD (Admin Dashboard) ─── */
+  /* ─── Catalog CRUD (Firebase Live OR Local Fallback) ─── */
   const addProduct = useCallback(
-    (product) => {
+    async (product) => {
+      const enriched = {
+        ...product,
+        orderIndex:
+          typeof product.orderIndex === 'number' ? product.orderIndex : -Date.now(),
+      }
+      if (isFirebaseConfigured) {
+        await saveProductToCloud(enriched)
+        return
+      }
       setCatalog((current) => {
-        const next = [product, ...current]
-        persistCatalog(next)
+        const next = [enriched, ...current]
+        persistLocalCatalog(next)
         return next
       })
     },
-    [persistCatalog],
+    [persistLocalCatalog],
   )
 
   const updateProduct = useCallback(
-    (id, updatedFields) => {
+    async (id, updatedFields) => {
+      if (isFirebaseConfigured) {
+        const existing = catalog.find((item) => item.id === id) || { id }
+        await saveProductToCloud({ ...existing, ...updatedFields, id })
+        return
+      }
       setCatalog((current) => {
         const next = current.map((item) =>
           item.id === id ? { ...item, ...updatedFields } : item,
         )
-        persistCatalog(next)
+        persistLocalCatalog(next)
         return next
       })
     },
-    [persistCatalog],
+    [catalog, persistLocalCatalog],
   )
 
   const deleteProduct = useCallback(
-    (id) => {
+    async (id) => {
+      if (isFirebaseConfigured) {
+        await deleteProductFromCloud(id)
+        return
+      }
       setCatalog((current) => {
         const next = current.filter((item) => item.id !== id)
-        persistCatalog(next)
+        persistLocalCatalog(next)
         return next
       })
     },
-    [persistCatalog],
+    [persistLocalCatalog],
   )
 
   const duplicateProduct = useCallback(
-    (id) => {
+    async (id) => {
+      const target = catalog.find((item) => item.id === id)
+      if (!target) return
+      const suffix = Date.now().toString().slice(-4)
+      const copy = {
+        ...target,
+        id: `${target.id}-copy-${suffix}`,
+        sku: target.sku ? `${target.sku}-C` : `NB-${suffix}`,
+        title: `${target.title} (Copy)`,
+        orderIndex:
+          typeof target.orderIndex === 'number' ? target.orderIndex + 0.5 : -Date.now(),
+      }
+      if (isFirebaseConfigured) {
+        await saveProductToCloud(copy)
+        return
+      }
       setCatalog((current) => {
-        const target = current.find((item) => item.id === id)
-        if (!target) return current
-        const suffix = Date.now().toString().slice(-4)
-        const copy = {
-          ...target,
-          id: `${target.id}-copy-${suffix}`,
-          sku: target.sku ? `${target.sku}-C` : `NB-${suffix}`,
-          title: `${target.title} (Copy)`,
-        }
         const idx = current.findIndex((item) => item.id === id)
         const next = [...current]
         next.splice(idx + 1, 0, copy)
-        persistCatalog(next)
+        persistLocalCatalog(next)
         return next
       })
     },
-    [persistCatalog],
+    [catalog, persistLocalCatalog],
   )
 
-  const resetCatalog = useCallback(() => {
+  const seedDefaultsToCloud = useCallback(async () => {
+    await seedCatalogToCloud(catalog.length ? catalog : defaultDesigns, siteSettings)
+  }, [catalog, siteSettings])
+
+  const resetCatalog = useCallback(async () => {
+    if (isFirebaseConfigured) {
+      await seedCatalogToCloud(defaultDesigns, DEFAULT_SITE_SETTINGS)
+      return
+    }
     setCatalog(defaultDesigns)
     setSiteSettings(DEFAULT_SITE_SETTINGS)
     setStorageWarning('')
@@ -233,28 +345,56 @@ export function StoreProvider({ children }) {
   }, [])
 
   const importCatalogData = useCallback(
-    (data) => {
-      if (Array.isArray(data?.catalog) && data.catalog.length > 0) {
-        setCatalog(data.catalog)
-        persistCatalog(data.catalog)
-      } else if (Array.isArray(data) && data.length > 0) {
-        setCatalog(data)
-        persistCatalog(data)
+    async (data) => {
+      const nextCatalog = Array.isArray(data?.catalog) && data.catalog.length > 0
+        ? data.catalog
+        : Array.isArray(data) && data.length > 0
+          ? data
+          : null
+      const nextSettings =
+        data?.siteSettings && typeof data.siteSettings === 'object'
+          ? { ...siteSettings, ...data.siteSettings }
+          : null
+
+      if (isFirebaseConfigured) {
+        await seedCatalogToCloud(nextCatalog || catalog, nextSettings || siteSettings)
+        return
       }
-      if (data?.siteSettings && typeof data.siteSettings === 'object') {
-        setSiteSettings((current) => ({ ...current, ...data.siteSettings }))
+      if (nextCatalog) {
+        setCatalog(nextCatalog)
+        persistLocalCatalog(nextCatalog)
+      }
+      if (nextSettings) {
+        setSiteSettings(nextSettings)
       }
     },
-    [persistCatalog],
+    [catalog, siteSettings, persistLocalCatalog],
   )
 
-  const updateSettings = useCallback((partial) => {
-    setSiteSettings((current) => ({ ...current, ...partial }))
-  }, [])
+  const updateSettings = useCallback(
+    async (partial) => {
+      const merged = { ...siteSettings, ...partial }
+      if (isFirebaseConfigured) {
+        await saveSettingsToCloud(merged)
+        return
+      }
+      setSiteSettings(merged)
+    },
+    [siteSettings],
+  )
 
-  /* ─── Admin Auth Convenience Gate ─── */
+  /* ─── Admin Auth (Firebase Auth OR Local Convenience Passcode) ─── */
   const loginAdmin = useCallback(
-    (passcode, remember = false) => {
+    async (credentials, remember = false) => {
+      if (isFirebaseConfigured) {
+        const user = await signInAdminWithFirebase(credentials.email, credentials.password)
+        setAdminUser(user)
+        setAdminAuthed(true)
+        return true
+      }
+
+      const passcode =
+        typeof credentials === 'string' ? credentials : credentials?.passcode || ''
       if (passcode === (siteSettings.adminPasscode || DEFAULT_ADMIN_PASSCODE)) {
         setAdminAuthed(true)
         try {
@@ -273,7 +413,11 @@ export function StoreProvider({ children }) {
     [siteSettings.adminPasscode],
   )
 
-  const logoutAdmin = useCallback(() => {
+  const logoutAdmin = useCallback(async () => {
+    if (isFirebaseConfigured) {
+      await signOutAdminFromFirebase()
+    }
+    setAdminUser(null)
     setAdminAuthed(false)
     try {
       window.localStorage.removeItem(ADMIN_SESSION_KEY)
@@ -352,12 +496,19 @@ export function StoreProvider({ children }) {
         navigate,
         catalog,
         siteSettings,
+        isFirebaseConfigured,
+        cloudReady,
+        cloudHasData,
+        cloudError,
+        adminUser,
+        authLoading,
         storageWarning,
         adminAuthed,
         addProduct,
         updateProduct,
         deleteProduct,
         duplicateProduct,
+        seedDefaultsToCloud,
         resetCatalog,
         importCatalogData,
         updateSettings,
