@@ -1081,6 +1081,18 @@ textarea:focus-visible {
   height: 100%;
 }
 
+.hero-triptych--cols-1 {
+  grid-template-columns: 1fr;
+}
+
+.hero-triptych--cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hero-triptych--cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .hero-triptych-panel {
   position: relative;
   height: 100%;
@@ -2704,6 +2716,35 @@ textarea:focus-visible {
 }
 
 @media (max-width: 1007px) {
+  .hero-slideshow {
+    height: 66vh;
+    min-height: 460px;
+    max-height: 660px;
+  }
+
+  .hero-triptych--cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hero-triptych-panel--panel3 {
+    display: none;
+  }
+
+  .hero-slide-content {
+    padding: 0 36px;
+    bottom: 58px;
+  }
+
+  .hero-title {
+    font-size: clamp(24px, 3.8vw, 32px);
+    margin-bottom: 20px;
+  }
+
+  .hero-dots {
+    right: 92px;
+    bottom: 30px;
+  }
+
   .collection-inner {
     grid-template-columns: 1fr;
   }
@@ -2808,26 +2849,66 @@ textarea:focus-visible {
   }
 
   .hero-slideshow {
-    height: 76vh;
-    min-height: 480px;
+    height: 70svh;
+    min-height: 440px;
+    max-height: 600px;
   }
 
-  .hero-triptych {
+  .hero-triptych,
+  .hero-triptych--cols-1,
+  .hero-triptych--cols-2,
+  .hero-triptych--cols-3 {
     grid-template-columns: 1fr;
   }
 
-  .hero-triptych-panel--secondary {
+  .hero-triptych-panel--panel2,
+  .hero-triptych-panel--panel3 {
     display: none;
   }
 
+  .hero-slide-scrim {
+    background: linear-gradient(
+      to top,
+      rgba(26, 8, 13, 0.72) 0%,
+      rgba(26, 8, 13, 0.28) 42%,
+      rgba(26, 8, 13, 0.04) 100%
+    );
+  }
+
   .hero-slide-content {
-    padding: 0 22px;
-    bottom: 52px;
+    padding: 0 20px;
+    bottom: 50px;
+  }
+
+  .hero-tag-pill {
+    font-size: 10px;
+    padding: 4px 10px;
+    margin-bottom: 10px;
+  }
+
+  .hero-eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    margin-bottom: 6px;
+  }
+
+  .hero-title {
+    font-size: clamp(21px, 6vw, 28px);
+    letter-spacing: 0.14em;
+    margin-bottom: 18px;
+    line-height: 1.2;
+  }
+
+  .hero-slide-content .btn {
+    padding: 11px 20px;
+    font-size: 12px;
+    letter-spacing: 0.16em;
   }
 
   .hero-dots {
-    right: 78px;
-    bottom: 24px;
+    left: 20px;
+    right: auto;
+    bottom: 20px;
   }
 
   .product-grid-4,

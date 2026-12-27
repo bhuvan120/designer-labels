@@ -39,14 +39,11 @@ export default function Hero() {
             className={`hero-slide ${index === safeIndex ? 'is-active' : ''}`}
             aria-hidden={index !== safeIndex}
           >
-            <div
-              className="hero-triptych"
-              style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-            >
+            <div className={`hero-triptych hero-triptych--cols-${cols}`}>
               {panels.map((panel, panelIdx) => (
                 <div
                   key={`${slide.id || index}-p-${panelIdx}`}
-                  className={`hero-triptych-panel ${panelIdx > 0 ? 'hero-triptych-panel--secondary' : ''}`}
+                  className={`hero-triptych-panel hero-triptych-panel--panel${panelIdx + 1}`}
                 >
                   <img
                     src={panel.src}

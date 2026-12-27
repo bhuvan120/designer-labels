@@ -281,36 +281,46 @@ export default function AdminContentEditor() {
                 </div>
               </div>
 
-              {/* Banner Panel Photos (1 full-bleed OR 2-3 triptych) */}
-              <div style={{ display: 'grid', gap: '10px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  <span className="admin-card-meta">
-                    Banner Images ({slide.images?.length || 0}/3 panels — 1 for full-bleed, 3 for triptych)
-                  </span>
-                  {(slide.images?.length || 0) < 3 && (
-                    <button
-                      type="button"
-                      className="admin-chip-btn"
-                      onClick={() =>
-                        setHeroSlides((prev) =>
-                          prev.map((row, i) =>
-                            i === sIdx
-                              ? {
-                                  ...row,
-                                  images: [...(row.images || []), { src: '', position: 'center 8%' }],
+              {/* Banner Layout Selector + Panel Photos */}
+              <div style={{ display: 'grid', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <span className="admin-card-meta">Banner Layout</span>
+                  <div className="admin-subtabs-row">
+                    {[
+                      { count: 1, label: 'Single Banner (1 Image)' },
+                      { count: 2, label: 'Split (2 Images)' },
+                      { count: 3, label: 'Triptych (3 Images)' },
+                    ].map((opt) => {
+                      const currentCount = slide.images?.length || 0
+                      const isActive = currentCount === opt.count
+                      return (
+                        <button
+                          key={opt.count}
+                          type="button"
+                          className={`admin-chip-btn ${isActive ? 'is-selected' : ''}`}
+                          onClick={() =>
+                            setHeroSlides((prev) =>
+                              prev.map((row, i) => {
+                                if (i !== sIdx) return row
+                                const existing = Array.isArray(row.images) ? [...row.images] : []
+                                while (existing.length < opt.count) {
+                                  existing.push({ src: '', position: 'center 8%' })
                                 }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      + Add Panel Image
-                    </button>
-                  )}
+                                return { ...row, images: existing.slice(0, opt.count) }
+                              }),
+                            )
+                          }
+                        >
+                          {opt.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
                 {(slide.images || []).map((panel, pIdx) => {
                   const key = `hs-${sIdx}-${pIdx}`
+                  const isSingle = (slide.images?.length || 0) === 1
                   return (
                     <div key={key} className="admin-media-edit-row">
                       {panel.src ? (
@@ -320,7 +330,11 @@ export default function AdminContentEditor() {
                       )}
                       <input
                         className="form-input"
-                        placeholder="Image URL or /designs/..."
+                        placeholder={
+                          isSingle
+                            ? 'Single banner image URL or click Upload ->'
+                            : `Panel ${pIdx + 1} image URL or /designs/...`
+                        }
                         value={panel.src || ''}
                         onChange={(e) =>
                           setHeroSlides((prev) =>
@@ -357,11 +371,16 @@ export default function AdminContentEditor() {
                           )
                         }
                       >
-                        {uploadingKey === key ? '...' : 'Upload'}
+                        {uploadingKey === key
+                          ? '...'
+                          : isSingle
+                            ? 'Upload Banner'
+                            : 'Upload'}
                       </button>
                       <button
                         type="button"
                         className="admin-mini-btn is-danger"
+                        disabled={isSingle}
                         onClick={() =>
                           setHeroSlides((prev) =>
                             prev.map((row, i) =>
