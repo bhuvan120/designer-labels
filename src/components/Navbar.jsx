@@ -224,15 +224,11 @@ export default function Navbar() {
             onClick={(e) => handleNavClick(e, '/')}
             aria-label="Niharika Badri home"
           >
-            <span className="logo-crop logo-crop--header">
-              <img
-                src="/brand/niharika-badri-logo.jpeg"
-                alt=""
-                aria-hidden="true"
-                className="header-logo-mark"
-              />
-            </span>
-            <span className="header-wordmark">Niharika Badri</span>
+            <img
+              src="/brand/logo-header.png"
+              alt="Niharika Badri"
+              className="header-logo-img"
+            />
           </a>
 
           <div className="header-flex-right">

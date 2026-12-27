@@ -299,10 +299,18 @@ textarea:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
   text-align: center;
   color: var(--heading-color);
-  padding: 2px 12px;
+  padding: 2px 10px;
+  line-height: 0;
+}
+
+.header-logo-img {
+  display: block;
+  height: 48px;
+  width: auto;
+  max-width: 190px;
+  object-fit: contain;
 }
 
 .logo-crop {
@@ -2785,19 +2793,9 @@ textarea:focus-visible {
     padding: 12px 18px;
   }
 
-  .header-wordmark {
-    font-size: 14px;
-    letter-spacing: 0.16em;
-  }
-
-  .header-logo-mark {
-    width: 100%;
-    height: 100%;
-  }
-
-  .logo-crop--header {
-    width: 32px;
-    height: 32px;
+  .header-logo-img {
+    height: 38px;
+    max-width: 145px;
   }
 
   .header-flex-right {
