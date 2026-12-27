@@ -105,7 +105,7 @@ function AdminLoginView({ onLogin }) {
           </button>
         </form>
 
-        <p className="admin-login-hint">
+        {/* <p className="admin-login-hint">
           {isFirebaseConfigured ? (
             <>
               Protected by <strong>Firebase Authentication</strong>. Create your admin user in
@@ -118,7 +118,7 @@ function AdminLoginView({ onLogin }) {
               keys.
             </>
           )}
-        </p>
+        </p> */}
       </div>
     </section>
   )

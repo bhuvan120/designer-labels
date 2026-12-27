@@ -55,14 +55,11 @@ export default function Footer() {
             onClick={(e) => handleLink(e, '/')}
             aria-label="Niharika Badri home"
           >
-            <span className="logo-crop logo-crop--footer">
-              <img
-                src="/brand/niharika-badri-logo.jpeg"
-                alt="Niharika Badri logo"
-                className="footer-logo-mark"
-              />
-            </span>
-            <span className="footer-brand-wordmark">Niharika Badri</span>
+            <img
+              src="/brand/logo-header.png"
+              alt="Niharika Badri"
+              className="footer-logo-img"
+            />
           </a>
           <h3 className="footer-heading">{content.footerAboutHeading}</h3>
           <p className="footer-about-text">{content.footerAboutText}</p>
